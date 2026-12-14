@@ -36,7 +36,7 @@ function HomePage() {
   const userInfo = userInfoQuery.data;
   const cleaning = cleaningQuery.data;
   const isLoading = userInfoQuery.isLoading || cleaningQuery.isLoading;
-  const error = userInfoQuery.error || cleaningQuery.error;
+  const infoError = userInfoQuery.error;
 
   const aItems = [
     {
@@ -72,12 +72,12 @@ function HomePage() {
           description={"오늘의 청소 점검 현황을 확인하세요."}
         />
         {isLoading && <MessageText>불러오는 중...</MessageText>}
-        {error && <MessageText>데이터를 불러오지 못했습니다.</MessageText>}
-        {!isLoading && !error && (
-          <>
-            <StudentCheckBox title="A 학생 담당" name={userInfo?.aname ?? ""} items={aItems} />
-            <StudentCheckBox title="B 학생 담당" name={userInfo?.bname ?? ""} items={bItems} />
-          </>
+        {infoError && <MessageText>사용자 정보를 불러오지 못했습니다.</MessageText>}
+        {!isLoading && !infoError && (
+          <StudentCheckBox title="A 학생 담당" name={userInfo?.aname ?? ""} items={aItems} />
+        )}
+        {!isLoading && !infoError && (
+          <StudentCheckBox title="B 학생 담당" name={userInfo?.bname ?? ""} items={bItems} />
         )}
       </ScrollBox>
       <Navbar selected={"home"} />

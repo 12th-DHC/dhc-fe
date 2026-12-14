@@ -1,4 +1,5 @@
 import { certificatedApi } from "./baseApi";
+import { isAxiosError } from "axios";
 
 export type Area = "A" | "B";
 
@@ -60,12 +61,19 @@ export const getUserInfo = async (): Promise<UserInfoResponse> => {
 
 export const getCleaningSearch = async (
   date: string
-): Promise<CleaningSearchResponse> => {
-  const response = await certificatedApi.get<CleaningSearchResponse>(
-    "/users/search",
-    { params: { date } }
-  );
-  return response.data;
+): Promise<CleaningSearchResponse | null> => {
+  try {
+    const response = await certificatedApi.get<CleaningSearchResponse>(
+      "/users/search",
+      { params: { date } }
+    );
+    return response.data;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) {
+      return null;
+    }
+    return null;
+  }
 };
 
 export const getWeeklyStatistics = async (

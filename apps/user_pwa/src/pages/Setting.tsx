@@ -17,13 +17,13 @@ const TitleText = styled.p`
   font-weight: bold;
   margin: 0;
   font-size: 16px;
-  margin-bottom: 7%;
+  margin-bottom: 6%;
 `;
 
 const MessageText = styled.p`
   margin: 0 0 5% 0;
   font-size: 13px;
-  color: #7a7a7a;
+  color: #5f8f5f;
 `;
 
 const ErrorText = styled.p`
@@ -32,11 +32,23 @@ const ErrorText = styled.p`
   color: #e21616;
 `;
 
+const SubText = styled.p`
+  margin: -2% 0 5% 0;
+  font-size: 12px;
+  color: #8a8a8a;
+  line-height: 1.5;
+`;
+
 const SettingBoxStyle = {
   marginBottom: "7%",
 };
 
 const inputTitleSize = "13px";
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  const axiosError = error as AxiosError<{ message?: string }>;
+  return axiosError.response?.data?.message ?? fallback;
+};
 
 function SettingPage() {
   const navigate = useNavigate();
@@ -72,17 +84,17 @@ function SettingPage() {
       setNowPassword("");
       setNewPassword("");
     },
-    onError: (error: AxiosError<{ message?: string }>) => {
+    onError: (error: unknown) => {
       setPasswordMessage("");
-      setPasswordError(error.response?.data?.message ?? "비밀번호 변경에 실패했습니다.");
+      setPasswordError(getErrorMessage(error, "비밀번호 변경에 실패했습니다."));
     },
   });
 
   const emailMutation = useMutation({
     mutationFn: async () => {
-      const requests: Promise<string>[] = [];
       const aemail = stuAEmail.trim();
       const bemail = stuBEmail.trim();
+      const requests: Promise<string>[] = [];
       if (aemail) requests.push(registerEmail({ area: "A", email: aemail }));
       if (bemail) requests.push(registerEmail({ area: "B", email: bemail }));
       if (requests.length === 0) {
@@ -101,15 +113,14 @@ function SettingPage() {
         setEmailError(error.message);
         return;
       }
-      const axiosError = error as AxiosError<{ message?: string }>;
-      setEmailError(axiosError.response?.data?.message ?? "이메일 저장에 실패했습니다.");
+      setEmailError(getErrorMessage(error, "이메일 저장에 실패했습니다."));
     },
   });
 
   const handleChangePasswordClick = () => {
     const roomNumber = userInfoQuery.data?.roomNumber;
     if (!roomNumber) {
-      setPasswordError("사용자 정보를 불러오지 못했습니다.");
+      setPasswordError("사용자 정보를 불러오지 못했습니다. 다시 로그인 후 시도해주세요.");
       return;
     }
     if (!nowPassword || !newPassword) {
@@ -131,12 +142,19 @@ function SettingPage() {
     emailMutation.mutate();
   };
 
+  const roomNumber = userInfoQuery.data?.roomNumber;
+  const aRegistered = userInfoQuery.data?.aemail?.trim();
+  const bRegistered = userInfoQuery.data?.bemail?.trim();
+
   return (
     <PageBox>
       <ScrollBox>
         <TitleBar title={"설정"} description={"이메일, 호실 비밀번호를 설정하세요."} />
         <GrayInnerBox style={SettingBoxStyle}>
           <TitleText>비밀번호 변경</TitleText>
+          <SubText>
+            {roomNumber ? `${roomNumber}호 비밀번호를 변경합니다.` : "호실 정보를 불러오는 중입니다."}
+          </SubText>
           <Input
             title={"현재 비밀번호"}
             titleSize={inputTitleSize}
@@ -163,14 +181,22 @@ function SettingPage() {
           />
           {passwordError && <ErrorText>{passwordError}</ErrorText>}
           {passwordMessage && <MessageText>{passwordMessage}</MessageText>}
-          <Button $width="100%" $fontSize="15px" onClick={handleChangePasswordClick}>
+          <Button
+            $width="100%"
+            $fontSize="15px"
+            onClick={handleChangePasswordClick}
+            disabled={passwordMutation.isPending}
+          >
             {passwordMutation.isPending ? "변경 중..." : "비밀번호 변경하기"}
           </Button>
         </GrayInnerBox>
         <GrayInnerBox style={SettingBoxStyle}>
           <TitleText>알림 이메일 등록</TitleText>
+          <SubText>
+            A: {aRegistered || "미등록"} / B: {bRegistered || "미등록"}
+          </SubText>
           <Input
-            title={"A 학생 이메일 등록"}
+            title={"A 학생 이메일"}
             titleSize={inputTitleSize}
             placeholder={"A@example.com"}
             icon={<MdOutlineEmail />}
@@ -182,7 +208,7 @@ function SettingPage() {
             marginBottom={"5%"}
           />
           <Input
-            title={"B 학생 이메일 등록"}
+            title={"B 학생 이메일"}
             titleSize={inputTitleSize}
             placeholder={"B@example.com"}
             icon={<MdOutlineEmail />}
@@ -195,7 +221,12 @@ function SettingPage() {
           />
           {emailError && <ErrorText>{emailError}</ErrorText>}
           {emailMessage && <MessageText>{emailMessage}</MessageText>}
-          <Button $width="100%" $fontSize="15px" onClick={handleChangeEmailClick}>
+          <Button
+            $width="100%"
+            $fontSize="15px"
+            onClick={handleChangeEmailClick}
+            disabled={emailMutation.isPending}
+          >
             {emailMutation.isPending ? "저장 중..." : "이메일 저장하기"}
           </Button>
         </GrayInnerBox>

@@ -25,11 +25,16 @@ const ReasonText = styled.p`
   color: #9a9a9a;
 `;
 
+const EmptyName = styled.span`
+  color: #9a9a9a;
+  font-weight: 500;
+`;
+
 function StudentCheckBox({ title, name, items }: StudentCheckBoxProps) {
   return (
     <InnerBox style={InnerBoxStyle}>
       <SmallTitleText>
-        {title} · {name || "이름 미등록"}
+        {title} · {name || <EmptyName>이름 미등록</EmptyName>}
       </SmallTitleText>
       {items.map((item) => (
         <div key={item.label}>
