@@ -26,7 +26,9 @@ const NavbarBox = styled.nav`
     align-items: center;
 `
 
-const IconBox = styled(Link)<{ $selected: boolean }>`
+const IconBox = styled(Link, {
+    shouldForwardProp: (prop) => prop !== "$selected",
+})<{ $selected: boolean }>`
     text-decoration: none;
     height: 100%;
     width: 20%;
@@ -38,12 +40,12 @@ const IconBox = styled(Link)<{ $selected: boolean }>`
     gap: 7%;
 
     svg {
-        color: ${({ $selected }) => $selected ? SelectedColor : UnSelectedColor};
+        color: ${({ $selected }) => ($selected ? SelectedColor : UnSelectedColor)};
         font-size: 110%;
     }
 
     p {
-        color: ${({ $selected }) => $selected ? SelectedColor : UnSelectedColor};
+        color: ${({ $selected }) => ($selected ? SelectedColor : UnSelectedColor)};
         margin: 0;
         font-weight: 700;
     }
