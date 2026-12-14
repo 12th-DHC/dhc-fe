@@ -27,7 +27,7 @@ type ApiEnvelope<T> = {
 export const unwrapResponse = <T>(payload: T | ApiEnvelope<T>): T => {
   if (payload && typeof payload === "object" && "data" in (payload as object)) {
     const maybe = payload as ApiEnvelope<T>;
-    if ("success" in maybe || "error" in maybe) {
+    if ("data" in maybe) {
       return maybe.data as T;
     }
   }

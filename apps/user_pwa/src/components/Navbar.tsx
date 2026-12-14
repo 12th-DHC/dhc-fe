@@ -73,7 +73,7 @@ function Navbar({
   return (
     <NavbarBox>
         {NavBarItems.map((item) => (
-            <IconBox to={`/${item.path}`} $selected={selected == item.path}>
+            <IconBox key={item.path} to={`/${item.path}`} $selected={selected === item.path}>
                 {item.icon}
                 <p>{item.title}</p>
             </IconBox>

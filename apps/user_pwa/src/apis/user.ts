@@ -11,6 +11,26 @@ export type UserInfoResponse = {
   bemail: string;
 };
 
+type RawUserInfoResponse = {
+  roomNumber: number;
+  aname?: string;
+  bname?: string;
+  aemail?: string;
+  bemail?: string;
+  aName?: string | null;
+  bName?: string | null;
+  aEmail?: string | null;
+  bEmail?: string | null;
+};
+
+const normalizeUserInfo = (raw: RawUserInfoResponse): UserInfoResponse => ({
+  roomNumber: raw.roomNumber,
+  aname: raw.aname ?? raw.aName ?? "",
+  bname: raw.bname ?? raw.bName ?? "",
+  aemail: raw.aemail ?? raw.aEmail ?? "",
+  bemail: raw.bemail ?? raw.bEmail ?? "",
+});
+
 export type CleaningSearchResponse = {
   date: string;
   apassed: boolean;
@@ -55,10 +75,10 @@ export type EmailRegisterRequest = {
 };
 
 export const getUserInfo = async (): Promise<UserInfoResponse> => {
-  const response = await certificatedApi.get<UserInfoResponse | { data: UserInfoResponse }>(
+  const response = await certificatedApi.get<RawUserInfoResponse | { data: RawUserInfoResponse }>(
     "/users/info"
   );
-  return unwrapResponse<UserInfoResponse>(response.data);
+  return normalizeUserInfo(unwrapResponse<RawUserInfoResponse>(response.data));
 };
 
 export const getCleaningSearch = async (
