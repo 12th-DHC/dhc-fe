@@ -52,4 +52,9 @@ export const LogoutButton = styled.button`
     background: #fee2e2;
     border-color: #dc2626;
   }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
 `;
