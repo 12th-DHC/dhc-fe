@@ -1,52 +1,65 @@
-import Navbar from "../components/Navbar"
-import { AutoCenterdBox, PageBox, ScrollBox } from "../styles/Box.style"
-import CheckBar from '../components/CheckBar';
+import Navbar from "../components/Navbar";
+import { AutoCenterdBox, PageBox, ScrollBox } from "../styles/Box.style";
+import CheckBar from "../components/CheckBar";
 import TitleBar from "../components/TitleBar";
+import { useQuery } from "@tanstack/react-query";
+import { getWeeklyStatistics } from "../apis/user";
+import styled from "@emotion/styled";
 
 const CheckBoxesBoxStyle = {
-  gap: "3%",
+  gap: "12px",
   flex: 1,
   justifyContent: "flex-start",
 };
 
+const MessageText = styled.p`
+  width: 80%;
+  font-size: 14px;
+  color: #7a7a7a;
+  margin: 10px 0;
+`;
+
+const getWeekOfMonth = (date: Date) => {
+  const firstDay = new Date(date.getFullYear(), date.getMonth(), 1).getDay();
+  return Math.ceil((date.getDate() + firstDay) / 7);
+};
+
 function StatisticsPage() {
-  const datas = [
-    {
-      "week": 1,
-      "value": 1
-    },
-    {
-      "week": 2,
-      "value": 2
-    },
-    {
-      "week": 3,
-      "value": 3
-    },
-    {
-      "week": 4,
-      "value": 4
-    },
-  ];
+  const now = new Date();
+  const request = {
+    year: now.getFullYear(),
+    month: now.getMonth() + 1,
+    week: getWeekOfMonth(now),
+  };
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["weeklyStatistics", request.year, request.month, request.week],
+    queryFn: () => getWeeklyStatistics(request),
+  });
 
   return (
     <PageBox>
       <ScrollBox>
         <TitleBar title={"주차별 통계"} description={"주차별 미완료 개수를 확인하세요."} />
         <AutoCenterdBox style={CheckBoxesBoxStyle}>
-            {datas.map((data) => (
-              <CheckBar
-                key={data.week}
-                width="80%"
-                title={`${data.week}주차`}
-                value={data.value}
-              />
-            ))}
+          {isLoading && <MessageText>불러오는 중...</MessageText>}
+          {error && <MessageText>통계를 불러오지 못했습니다.</MessageText>}
+          {!isLoading && !error && (data?.length ?? 0) === 0 && (
+            <MessageText>이번 달 통계가 없습니다.</MessageText>
+          )}
+          {data?.map((item) => (
+            <CheckBar
+              key={item.week}
+              width="80%"
+              title={`${item.week}주차`}
+              value={item.incompleteCount}
+            />
+          ))}
         </AutoCenterdBox>
       </ScrollBox>
       <Navbar selected={"statistics"} />
     </PageBox>
-  )
+  );
 }
 
-export default StatisticsPage
+export default StatisticsPage;

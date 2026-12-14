@@ -1,32 +1,54 @@
-import { certificatedApi, api, deleteAuthTokens } from "./baseApi";
+import { certificatedApi, api, deleteAuthTokens, getAccessToken, unwrapResponse } from "./baseApi";
 import { create } from "zustand";
 
+export type UserLoginRequest = {
+  roomNumber: number;
+  roomPassword: string;
+};
+
+export type LoginResponse = {
+  status: number;
+  message: string;
+  accessToken: string;
+  refreshToken: string;
+};
+
+export type RefreshTokenResponse = {
+  accessToken: string;
+};
+
 interface AuthStore {
-    isLoggedIn: boolean;
-    login: () => void;
-    logout: () => Promise<void>;
+  isLoggedIn: boolean;
+  login: () => void;
+  logout: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthStore>()((set) => ({
-    isLoggedIn: !!localStorage.getItem("accessToken"),
+  isLoggedIn: !!getAccessToken(),
 
-    login: () => set({ isLoggedIn: true }),
+  login: () => set({ isLoggedIn: true }),
 
-    logout: async () => {
-        try {
-            await certificatedApi.post("/users/logout");
-        } finally {
-            deleteAuthTokens();
-            set({ isLoggedIn: false });
-        }
-    },
+  logout: async () => {
+    try {
+      await certificatedApi.post("/auth/users/logout");
+    } finally {
+      deleteAuthTokens();
+      set({ isLoggedIn: false });
+    }
+  },
 }));
 
-export const userLogin = async (roomNumber: number, roomPassword: string) => {
-    const response = await api.post("/auth/users/login", {
-        roomNumber,
-        roomPassword,
-    });
+export const userLogin = async (
+  roomNumber: number,
+  roomPassword: string
+): Promise<LoginResponse> => {
+  const response = await api.post<LoginResponse | { data: LoginResponse }>(
+    "/auth/users/login",
+    {
+      roomNumber,
+      roomPassword,
+    }
+  );
 
-    return response.data;
+  return unwrapResponse<LoginResponse>(response.data);
 };
