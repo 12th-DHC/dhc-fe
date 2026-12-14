@@ -20,6 +20,14 @@ const formatDate = (date: Date) => {
   return `${year}-${month}-${day}`;
 };
 
+const CLEANING_ITEMS = [
+  "침구정리",
+  "개인물품 및 의복정리",
+  "호실 내 소등하기",
+  "전기콘센트 뽑기",
+  "바닥정리 및 신발정리",
+];
+
 function HomePage() {
   const today = formatDate(new Date());
 
@@ -38,31 +46,20 @@ function HomePage() {
   const isLoading = userInfoQuery.isLoading || cleaningQuery.isLoading;
   const infoError = userInfoQuery.error;
 
-  const aItems = [
-    {
-      label: "공동 구역 통과",
-      passed: cleaning?.apassed ?? false,
-      reason: cleaning?.anotpassReason,
-    },
-    {
-      label: "개인 구역 통과",
-      passed: cleaning?.aindPassed ?? false,
-      reason: cleaning?.aindNotpassReason,
-    },
-  ];
+  const aPassed = cleaning?.aindPassed ?? false;
+  const bPassed = cleaning?.bindPassed ?? false;
 
-  const bItems = [
-    {
-      label: "공동 구역 통과",
-      passed: cleaning?.bpassed ?? false,
-      reason: cleaning?.bnotpassReason,
-    },
-    {
-      label: "개인 구역 통과",
-      passed: cleaning?.bindPassed ?? false,
-      reason: cleaning?.bindNotpassReason,
-    },
-  ];
+  const aItems = CLEANING_ITEMS.map((label, index) => ({
+    label,
+    passed: aPassed,
+    reason: !aPassed && index === 0 ? cleaning?.aindNotpassReason : undefined,
+  }));
+
+  const bItems = CLEANING_ITEMS.map((label, index) => ({
+    label,
+    passed: bPassed,
+    reason: !bPassed && index === 0 ? cleaning?.bindNotpassReason : undefined,
+  }));
 
   return (
     <PageBox>
@@ -74,10 +71,10 @@ function HomePage() {
         {isLoading && <MessageText>불러오는 중...</MessageText>}
         {infoError && <MessageText>사용자 정보를 불러오지 못했습니다.</MessageText>}
         {!isLoading && !infoError && (
-          <StudentCheckBox title="A 학생 담당" name={userInfo?.aname ?? ""} items={aItems} />
+          <StudentCheckBox title="A 학생" name={userInfo?.aname ?? ""} items={aItems} />
         )}
         {!isLoading && !infoError && (
-          <StudentCheckBox title="B 학생 담당" name={userInfo?.bname ?? ""} items={bItems} />
+          <StudentCheckBox title="B 학생" name={userInfo?.bname ?? ""} items={bItems} />
         )}
       </ScrollBox>
       <Navbar selected={"home"} />
