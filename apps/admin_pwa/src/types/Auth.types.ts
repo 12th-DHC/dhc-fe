@@ -14,3 +14,11 @@ export interface ApiMessage {
   status: number;
   message: string;
 }
+
+export interface ApiError {
+  message?: string;
+  error?: {
+    code: string;
+    message: string;
+  };
+}

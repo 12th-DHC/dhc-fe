@@ -1,13 +1,16 @@
 import type { AxiosError } from "axios";
-import type { ApiMessage } from "../types/Auth.types";
+import type { ApiError } from "../types/Auth.types";
 
-export function getErrorMessage(error: AxiosError<ApiMessage> | Error | null): string | null {
+export function getErrorMessage(error: AxiosError<ApiError> | Error | null): string | null {
   if (!error) return null;
 
-  const axiosError = error as AxiosError<ApiMessage>;
+  const axiosError = error as AxiosError<ApiError>;
 
-  if (axiosError.response?.data?.message) {
-    return axiosError.response.data.message;
+  const data = axiosError.response?.data;
+  const serverMessage = data?.error?.message ?? data?.message;
+
+  if (serverMessage) {
+    return serverMessage;
   }
 
   if (!axiosError.response) {
