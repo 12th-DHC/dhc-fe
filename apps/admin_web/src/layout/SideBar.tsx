@@ -6,19 +6,15 @@ import {
 } from "../styles/SideBar.style";
 import { NAV_ITEMS } from "../constants/NAV_ITEMS";
 import { clearTokens } from "../utils/auth";
-import { logout } from "../apis/auth";
+import { useLogout } from "../queries/useLogout";
 
 function Sidebar() {
   const navigate = useNavigate();
 
-  const handleLogout = async () => {
-    try {
-      await logout();
-    } finally {
-      clearTokens();
-      navigate("/login");
-    }
-  };
+  const { mutate: logout, isPending } = useLogout(() => {
+    clearTokens();
+    navigate("/login");
+  });
 
   return (
     <SidebarWrapper>
@@ -27,8 +23,8 @@ function Sidebar() {
           {label}
         </NavItem>
       ))}
-      <LogoutButton type="button" onClick={handleLogout}>
-        로그아웃
+      <LogoutButton type="button" disabled={isPending} onClick={() => logout()}>
+        {isPending ? "로그아웃 중..." : "로그아웃"}
       </LogoutButton>
     </SidebarWrapper>
   );

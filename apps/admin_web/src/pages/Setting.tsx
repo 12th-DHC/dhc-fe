@@ -4,6 +4,7 @@ import Dropdown from "../components/Dropdown";
 import ResetConfirmModal from "../components/ResetConfirmModal";
 import useClickOutside from "../hooks/useClickOutside";
 import { useChangePassword } from "../queries/useChangePassword";
+import { getErrorMessage } from "../utils/error";
 import { useResetLog } from "../queries/useResetLog";
 import {
   SettingList,
@@ -64,7 +65,7 @@ function Setting() {
     setNewPasswordCheck("");
   });
 
-  const apiErrorMessage = changePasswordError?.response?.data?.message ?? null;
+  const apiErrorMessage = getErrorMessage(changePasswordError);
   const feedback = formError ?? apiErrorMessage;
 
   const {
@@ -76,7 +77,7 @@ function Setting() {
     reset: resetResetLogState,
   } = useResetLog();
 
-  const resetErrorMessage = resetError?.response?.data?.message ?? null;
+  const resetErrorMessage = getErrorMessage(resetError);
 
   const openResetModal = () => {
     resetResetLogState();
