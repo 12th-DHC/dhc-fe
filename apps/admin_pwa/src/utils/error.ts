@@ -1,8 +1,11 @@
-import type { AxiosError } from "axios";
+import { isAxiosError, type AxiosError } from "axios";
 import type { ApiError } from "../types/Auth.types";
 
 export function getErrorMessage(error: AxiosError<ApiError> | Error | null): string | null {
   if (!error) return null;
+
+  // 요청 이후 앱에서 직접 던진 에러는 해당 메시지를 그대로 보여준다
+  if (!isAxiosError(error)) return error.message;
 
   const axiosError = error as AxiosError<ApiError>;
 
