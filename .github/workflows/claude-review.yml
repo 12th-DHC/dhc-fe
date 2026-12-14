@@ -1,0 +1,10 @@
+name: 샘샘이 코드 리뷰
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  review:
+    uses: dhdmstoa2010/claude-pr-review/.github/workflows/review.yml@main
+    secrets: inherit
