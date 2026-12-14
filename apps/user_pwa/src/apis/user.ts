@@ -72,7 +72,7 @@ export const getCleaningSearch = async (
     if (isAxiosError(error) && error.response?.status === 404) {
       return null;
     }
-    return null;
+    throw error;
   }
 };
 
