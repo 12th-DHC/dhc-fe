@@ -45,6 +45,10 @@ function LoginPage() {
     }) => userLogin(roomNumber, roomPassword),
 
     onSuccess: (data) => {
+      if (!data?.accessToken || !data?.refreshToken) {
+        setErrorMessage("로그인 응답이 올바르지 않습니다.");
+        return;
+      }
       setAuthTokens(data.accessToken, data.refreshToken);
       login();
       navigate("/home");

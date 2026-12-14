@@ -43,12 +43,17 @@ export const getApiErrorMessage = (error: unknown, fallback: string) => {
   return fallback;
 };
 
-export const getAccessToken = () => localStorage.getItem(ACCESS_TOKEN_KEY);
-export const getRefreshToken = () => localStorage.getItem(REFRESH_TOKEN_KEY);
+const cleanToken = (value: string | null) => {
+  if (!value || value === "undefined" || value === "null") return null;
+  return value;
+};
+
+export const getAccessToken = () => cleanToken(localStorage.getItem(ACCESS_TOKEN_KEY));
+export const getRefreshToken = () => cleanToken(localStorage.getItem(REFRESH_TOKEN_KEY));
 
 export const setAuthTokens = (accessToken: string, refreshToken: string) => {
-  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  if (accessToken) localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
 };
 
 export const deleteAuthTokens = () => {
