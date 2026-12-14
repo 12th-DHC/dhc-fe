@@ -1,14 +1,17 @@
-import styled from "@emotion/styled"
-import Navbar from "../components/Navbar"
-import TitleBar from "../components/TitleBar"
-import { GrayInnerBox, PageBox, ScrollBox } from "../styles/Box.style"
+import styled from "@emotion/styled";
+import Navbar from "../components/Navbar";
+import TitleBar from "../components/TitleBar";
+import { GrayInnerBox, PageBox, ScrollBox } from "../styles/Box.style";
 import Input from "../components/Input";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IoKeyOutline } from "react-icons/io5";
 import { MdOutlineEmail } from "react-icons/md";
 import { Button } from "@repo/ui";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../apis/auth";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { changePassword, getUserInfo, registerEmail } from "../apis/user";
+import type { AxiosError } from "axios";
 
 const TitleText = styled.p`
   font-weight: bold;
@@ -17,99 +20,194 @@ const TitleText = styled.p`
   margin-bottom: 7%;
 `;
 
+const MessageText = styled.p`
+  margin: 0 0 5% 0;
+  font-size: 13px;
+  color: #7a7a7a;
+`;
+
+const ErrorText = styled.p`
+  margin: 0 0 5% 0;
+  font-size: 13px;
+  color: #e21616;
+`;
+
 const SettingBoxStyle = {
-  marginBottom: '7%',
+  marginBottom: "7%",
 };
 
 const inputTitleSize = "13px";
 
 function SettingPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const logout = useAuthStore((state) => state.logout);
 
   const [nowPassword, setNowPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
-
   const [stuAEmail, setStuAEmail] = useState("");
   const [stuBEmail, setStuBEmail] = useState("");
+  const [passwordMessage, setPasswordMessage] = useState("");
+  const [emailMessage, setEmailMessage] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [emailError, setEmailError] = useState("");
+
+  const userInfoQuery = useQuery({
+    queryKey: ["userInfo"],
+    queryFn: getUserInfo,
+  });
+
+  useEffect(() => {
+    if (userInfoQuery.data) {
+      setStuAEmail(userInfoQuery.data.aemail ?? "");
+      setStuBEmail(userInfoQuery.data.bemail ?? "");
+    }
+  }, [userInfoQuery.data]);
+
+  const passwordMutation = useMutation({
+    mutationFn: changePassword,
+    onSuccess: (data) => {
+      setPasswordError("");
+      setPasswordMessage(data.message || "비밀번호가 변경되었습니다.");
+      setNowPassword("");
+      setNewPassword("");
+    },
+    onError: (error: AxiosError<{ message?: string }>) => {
+      setPasswordMessage("");
+      setPasswordError(error.response?.data?.message ?? "비밀번호 변경에 실패했습니다.");
+    },
+  });
+
+  const emailMutation = useMutation({
+    mutationFn: async () => {
+      const requests: Promise<string>[] = [];
+      const aemail = stuAEmail.trim();
+      const bemail = stuBEmail.trim();
+      if (aemail) requests.push(registerEmail({ area: "A", email: aemail }));
+      if (bemail) requests.push(registerEmail({ area: "B", email: bemail }));
+      if (requests.length === 0) {
+        throw new Error("등록할 이메일을 입력해주세요.");
+      }
+      await Promise.all(requests);
+    },
+    onSuccess: async () => {
+      setEmailError("");
+      setEmailMessage("이메일이 저장되었습니다.");
+      await queryClient.invalidateQueries({ queryKey: ["userInfo"] });
+    },
+    onError: (error: unknown) => {
+      setEmailMessage("");
+      if (error instanceof Error && !(error as AxiosError).isAxiosError) {
+        setEmailError(error.message);
+        return;
+      }
+      const axiosError = error as AxiosError<{ message?: string }>;
+      setEmailError(axiosError.response?.data?.message ?? "이메일 저장에 실패했습니다.");
+    },
+  });
 
   const handleChangePasswordClick = () => {
-    console.log(nowPassword, newPassword);
-  }
+    const roomNumber = userInfoQuery.data?.roomNumber;
+    if (!roomNumber) {
+      setPasswordError("사용자 정보를 불러오지 못했습니다.");
+      return;
+    }
+    if (!nowPassword || !newPassword) {
+      setPasswordError("현재 비밀번호와 새 비밀번호를 입력해주세요.");
+      return;
+    }
+    setPasswordMessage("");
+    setPasswordError("");
+    passwordMutation.mutate({
+      roomNumber,
+      currentPassword: nowPassword,
+      newPassword,
+    });
+  };
 
   const handleChangeEmailClick = () => {
-    console.log(stuAEmail, stuBEmail);
-  }
+    setEmailMessage("");
+    setEmailError("");
+    emailMutation.mutate();
+  };
 
   return (
     <PageBox>
       <ScrollBox>
         <TitleBar title={"설정"} description={"이메일, 호실 비밀번호를 설정하세요."} />
         <GrayInnerBox style={SettingBoxStyle}>
-          <TitleText>비밀번호 번경</TitleText>
-          <Input 
-            title={'현재 비밀번호'} 
+          <TitleText>비밀번호 변경</TitleText>
+          <Input
+            title={"현재 비밀번호"}
             titleSize={inputTitleSize}
-            placeholder={'현재 비밀번호'} 
-            icon={<IoKeyOutline />} 
-            width={'100%'} 
+            placeholder={"현재 비밀번호"}
+            icon={<IoKeyOutline />}
+            width={"100%"}
             isSecret={true}
             value={nowPassword}
             titleColor={"#383838"}
             onChange={setNowPassword}
-            marginBottom={'5%'}
+            marginBottom={"5%"}
           />
-          <Input 
-            title={'새 비밀번호'}
+          <Input
+            title={"새 비밀번호"}
             titleSize={inputTitleSize}
-            placeholder={'새 비밀번호'} 
-            icon={<IoKeyOutline />} 
-            width={'100%'} 
+            placeholder={"새 비밀번호"}
+            icon={<IoKeyOutline />}
+            width={"100%"}
             isSecret={true}
             value={newPassword}
             titleColor={"#383838"}
             onChange={setNewPassword}
-            marginBottom={'7%'}
+            marginBottom={"7%"}
           />
-          <Button $width='100%' $fontSize='15px' onClick={handleChangePasswordClick}>비밀번호 번경하기</Button>
+          {passwordError && <ErrorText>{passwordError}</ErrorText>}
+          {passwordMessage && <MessageText>{passwordMessage}</MessageText>}
+          <Button $width="100%" $fontSize="15px" onClick={handleChangePasswordClick}>
+            {passwordMutation.isPending ? "변경 중..." : "비밀번호 변경하기"}
+          </Button>
         </GrayInnerBox>
         <GrayInnerBox style={SettingBoxStyle}>
           <TitleText>알림 이메일 등록</TitleText>
-          <Input 
-            title={'A 학생 이메일 등록'} 
+          <Input
+            title={"A 학생 이메일 등록"}
             titleSize={inputTitleSize}
-            placeholder={'A@example.com'} 
-            icon={<MdOutlineEmail />} 
-            width={'100%'} 
+            placeholder={"A@example.com"}
+            icon={<MdOutlineEmail />}
+            width={"100%"}
             isSecret={false}
             value={stuAEmail}
             titleColor={"#383838"}
             onChange={setStuAEmail}
-            marginBottom={'5%'}
+            marginBottom={"5%"}
           />
-          <Input 
-            title={'B 학생 이메일 등록'}
+          <Input
+            title={"B 학생 이메일 등록"}
             titleSize={inputTitleSize}
-            placeholder={'B@example.com'} 
-            icon={<MdOutlineEmail />} 
-            width={'100%'} 
+            placeholder={"B@example.com"}
+            icon={<MdOutlineEmail />}
+            width={"100%"}
             isSecret={false}
             value={stuBEmail}
             titleColor={"#383838"}
             onChange={setStuBEmail}
-            marginBottom={'7%'}
+            marginBottom={"7%"}
           />
-          <Button $width='100%' $fontSize='15px' onClick={handleChangeEmailClick}>이메일 번경하기</Button>
+          {emailError && <ErrorText>{emailError}</ErrorText>}
+          {emailMessage && <MessageText>{emailMessage}</MessageText>}
+          <Button $width="100%" $fontSize="15px" onClick={handleChangeEmailClick}>
+            {emailMutation.isPending ? "저장 중..." : "이메일 저장하기"}
+          </Button>
         </GrayInnerBox>
-        <GrayInnerBox style={{ marginBottom: '7%' }}>
+        <GrayInnerBox style={{ marginBottom: "7%" }}>
           <Button
-            $width='100%'
-            $fontSize='15px'
+            $width="100%"
+            $fontSize="15px"
             onClick={async () => {
               await logout();
-              navigate('/login');
+              navigate("/login");
             }}
-            style={{ backgroundColor: '#ff4444' }}
+            style={{ backgroundColor: "#ff4444" }}
           >
             로그아웃
           </Button>
@@ -117,7 +215,7 @@ function SettingPage() {
       </ScrollBox>
       <Navbar selected={"setting"} />
     </PageBox>
-  )
-};
+  );
+}
 
 export default SettingPage;
