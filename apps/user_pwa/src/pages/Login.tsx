@@ -8,8 +8,7 @@ import { Button } from "@repo/ui";
 import { useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { useAuthStore, userLogin } from "../apis/auth";
-import { setAuthTokens } from "../apis/baseApi";
-import type { AxiosError } from "axios";
+import { getApiErrorMessage, setAuthTokens } from "../apis/baseApi";
 
 const LoginTitleBoxStyle = {
   gap: "20px",
@@ -51,8 +50,8 @@ function LoginPage() {
       navigate("/home");
     },
 
-    onError: (error: AxiosError<{ message?: string }>) => {
-      setErrorMessage(error.response?.data?.message ?? "로그인에 실패했습니다.");
+    onError: (error: unknown) => {
+      setErrorMessage(getApiErrorMessage(error, "로그인에 실패했습니다."));
     },
   });
 

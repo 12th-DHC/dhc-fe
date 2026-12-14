@@ -1,4 +1,4 @@
-import { certificatedApi, api, deleteAuthTokens, getAccessToken } from "./baseApi";
+import { certificatedApi, api, deleteAuthTokens, getAccessToken, unwrapResponse } from "./baseApi";
 import { create } from "zustand";
 
 export type UserLoginRequest = {
@@ -42,10 +42,13 @@ export const userLogin = async (
   roomNumber: number,
   roomPassword: string
 ): Promise<LoginResponse> => {
-  const response = await api.post<LoginResponse>("/auth/users/login", {
-    roomNumber,
-    roomPassword,
-  });
+  const response = await api.post<LoginResponse | { data: LoginResponse }>(
+    "/auth/users/login",
+    {
+      roomNumber,
+      roomPassword,
+    }
+  );
 
-  return response.data;
+  return unwrapResponse<LoginResponse>(response.data);
 };

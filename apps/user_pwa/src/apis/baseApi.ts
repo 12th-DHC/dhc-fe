@@ -4,6 +4,45 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "https://dhc-stag.dsmhs.kr
 const ACCESS_TOKEN_KEY = "dhc-accessToken";
 const REFRESH_TOKEN_KEY = "dhc-refreshToken";
 
+export type ApiErrorBody = {
+  success?: boolean;
+  error?: {
+    code?: string;
+    message?: string;
+    detail?: unknown;
+  };
+  message?: string;
+};
+
+type ApiEnvelope<T> = {
+  success?: boolean;
+  data?: T;
+  error?: {
+    code?: string;
+    message?: string;
+    detail?: unknown;
+  };
+};
+
+export const unwrapResponse = <T>(payload: T | ApiEnvelope<T>): T => {
+  if (payload && typeof payload === "object" && "data" in (payload as object)) {
+    const maybe = payload as ApiEnvelope<T>;
+    if ("success" in maybe || "error" in maybe) {
+      return maybe.data as T;
+    }
+  }
+  return payload as T;
+};
+
+export const getApiErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as ApiErrorBody | undefined;
+    return data?.error?.message ?? data?.message ?? fallback;
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return fallback;
+};
+
 export const getAccessToken = () => localStorage.getItem(ACCESS_TOKEN_KEY);
 export const getRefreshToken = () => localStorage.getItem(REFRESH_TOKEN_KEY);
 
@@ -59,7 +98,12 @@ certificatedApi.interceptors.response.use(
     try {
       const refreshToken = getRefreshToken();
       const response = await api.post("/auth/refresh", { refreshToken });
-      const newAccessToken = response.data.accessToken;
+      const payload = unwrapResponse<{ accessToken?: string }>(response.data);
+      const newAccessToken = payload.accessToken;
+
+      if (!newAccessToken) {
+        throw new Error("No access token in refresh response");
+      }
 
       localStorage.setItem(ACCESS_TOKEN_KEY, newAccessToken);
       error.config.headers.Authorization = `Bearer ${newAccessToken}`;
@@ -79,10 +123,7 @@ certificatedApi.interceptors.response.use(
 
 export const handleApiError = (error: unknown): never => {
   if (error instanceof AxiosError) {
-    const message =
-      (error.response?.data as { message?: string } | undefined)?.message ||
-      error.message;
-    throw new Error(message);
+    throw new Error(getApiErrorMessage(error, error.message));
   }
   throw error;
 };

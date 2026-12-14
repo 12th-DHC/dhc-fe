@@ -11,7 +11,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../apis/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { changePassword, getUserInfo, registerEmail } from "../apis/user";
-import type { AxiosError } from "axios";
+import { getApiErrorMessage } from "../apis/baseApi";
+import { isAxiosError } from "axios";
 
 const TitleText = styled.p`
   font-weight: bold;
@@ -44,11 +45,6 @@ const SettingBoxStyle = {
 };
 
 const inputTitleSize = "13px";
-
-const getErrorMessage = (error: unknown, fallback: string) => {
-  const axiosError = error as AxiosError<{ message?: string }>;
-  return axiosError.response?.data?.message ?? fallback;
-};
 
 function SettingPage() {
   const navigate = useNavigate();
@@ -86,7 +82,7 @@ function SettingPage() {
     },
     onError: (error: unknown) => {
       setPasswordMessage("");
-      setPasswordError(getErrorMessage(error, "비밀번호 변경에 실패했습니다."));
+      setPasswordError(getApiErrorMessage(error, "비밀번호 변경에 실패했습니다."));
     },
   });
 
@@ -109,11 +105,11 @@ function SettingPage() {
     },
     onError: (error: unknown) => {
       setEmailMessage("");
-      if (error instanceof Error && !(error as AxiosError).isAxiosError) {
+      if (error instanceof Error && !isAxiosError(error)) {
         setEmailError(error.message);
         return;
       }
-      setEmailError(getErrorMessage(error, "이메일 저장에 실패했습니다."));
+      setEmailError(getApiErrorMessage(error, "이메일 저장에 실패했습니다."));
     },
   });
 

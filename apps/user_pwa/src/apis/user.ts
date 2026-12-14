@@ -1,4 +1,4 @@
-import { certificatedApi } from "./baseApi";
+import { certificatedApi, unwrapResponse } from "./baseApi";
 import { isAxiosError } from "axios";
 
 export type Area = "A" | "B";
@@ -55,19 +55,20 @@ export type EmailRegisterRequest = {
 };
 
 export const getUserInfo = async (): Promise<UserInfoResponse> => {
-  const response = await certificatedApi.get<UserInfoResponse>("/users/info");
-  return response.data;
+  const response = await certificatedApi.get<UserInfoResponse | { data: UserInfoResponse }>(
+    "/users/info"
+  );
+  return unwrapResponse<UserInfoResponse>(response.data);
 };
 
 export const getCleaningSearch = async (
   date: string
 ): Promise<CleaningSearchResponse | null> => {
   try {
-    const response = await certificatedApi.get<CleaningSearchResponse>(
-      "/users/search",
-      { params: { date } }
-    );
-    return response.data;
+    const response = await certificatedApi.get<
+      CleaningSearchResponse | { data: CleaningSearchResponse }
+    >("/users/search", { params: { date } });
+    return unwrapResponse<CleaningSearchResponse>(response.data);
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 404) {
       return null;
@@ -79,31 +80,37 @@ export const getCleaningSearch = async (
 export const getWeeklyStatistics = async (
   body: StatisticsRequest
 ): Promise<WeeklyUserStatisticsResponse[]> => {
-  const response = await certificatedApi.post<WeeklyUserStatisticsResponse[]>(
-    "/users/statistics/weekly",
-    body
-  );
-  return response.data;
+  const response = await certificatedApi.post<
+    WeeklyUserStatisticsResponse[] | { data: WeeklyUserStatisticsResponse[] }
+  >("/users/statistics/weekly", body);
+  return unwrapResponse<WeeklyUserStatisticsResponse[]>(response.data) ?? [];
 };
 
 export const changePassword = async (
   body: PasswordChangeRequest
 ): Promise<PasswordChangeResponse> => {
-  const response = await certificatedApi.patch<PasswordChangeResponse>(
-    "/users/password",
-    body
-  );
-  return response.data;
+  const response = await certificatedApi.patch<
+    PasswordChangeResponse | { data: PasswordChangeResponse }
+  >("/users/password", body);
+  return unwrapResponse<PasswordChangeResponse>(response.data);
 };
 
 export const registerName = async (body: NameRegisterRequest): Promise<string> => {
-  const response = await certificatedApi.patch<string>("/users/name", body);
-  return response.data;
+  const response = await certificatedApi.patch<string | { data: string }>(
+    "/users/name",
+    body
+  );
+  const data = unwrapResponse<string>(response.data);
+  return typeof data === "string" ? data : "";
 };
 
 export const registerEmail = async (
   body: EmailRegisterRequest
 ): Promise<string> => {
-  const response = await certificatedApi.patch<string>("/users/email", body);
-  return response.data;
+  const response = await certificatedApi.patch<string | { data: string }>(
+    "/users/email",
+    body
+  );
+  const data = unwrapResponse<string>(response.data);
+  return typeof data === "string" ? data : "";
 };
