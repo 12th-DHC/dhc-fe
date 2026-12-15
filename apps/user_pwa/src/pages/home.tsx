@@ -61,22 +61,22 @@ function HomePage() {
 
   const aItems = CLEANING_ITEMS.map((label, index) => {
     const itemNumber = index + 1;
-    const passed = cleaning
+    const failed = cleaning
       ? aNotPassed
-        ? !aNotPassed.has(itemNumber)
-        : (cleaning.apassed ?? false)
+        ? aNotPassed.has(itemNumber)
+        : !cleaning.apassed
       : false;
-    return { label, passed };
+    return { label, passed: failed };
   });
 
   const bItems = CLEANING_ITEMS.map((label, index) => {
     const itemNumber = index + 1;
-    const passed = cleaning
+    const failed = cleaning
       ? bNotPassed
-        ? !bNotPassed.has(itemNumber)
-        : (cleaning.bpassed ?? false)
+        ? bNotPassed.has(itemNumber)
+        : !cleaning.bpassed
       : false;
-    return { label, passed };
+    return { label, passed: failed };
   });
 
   return (
