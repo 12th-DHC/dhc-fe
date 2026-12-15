@@ -59,25 +59,31 @@ function HomePage() {
   const aNotPassed = parseNotPassedItems(cleaning?.anotpassReason);
   const bNotPassed = parseNotPassedItems(cleaning?.bnotpassReason);
 
-  const aItems = CLEANING_ITEMS.map((label, index) => {
-    const itemNumber = index + 1;
-    const failed = cleaning
-      ? aNotPassed
-        ? aNotPassed.has(itemNumber)
-        : !cleaning.apassed
-      : false;
-    return { label, passed: failed };
-  });
+  const aItems = [
+    ...CLEANING_ITEMS.map((label, index) => {
+      const itemNumber = index + 1;
+      const failed = cleaning
+        ? aNotPassed
+          ? aNotPassed.has(itemNumber)
+          : !cleaning.apassed
+        : false;
+      return { label, passed: failed };
+    }),
+    { label: "개인구역 청소", passed: cleaning ? !cleaning.aindPassed : false },
+  ];
 
-  const bItems = CLEANING_ITEMS.map((label, index) => {
-    const itemNumber = index + 1;
-    const failed = cleaning
-      ? bNotPassed
-        ? bNotPassed.has(itemNumber)
-        : !cleaning.bpassed
-      : false;
-    return { label, passed: failed };
-  });
+  const bItems = [
+    ...CLEANING_ITEMS.map((label, index) => {
+      const itemNumber = index + 1;
+      const failed = cleaning
+        ? bNotPassed
+          ? bNotPassed.has(itemNumber)
+          : !cleaning.bpassed
+        : false;
+      return { label, passed: failed };
+    }),
+    { label: "개인구역 청소", passed: cleaning ? !cleaning.bindPassed : false },
+  ];
 
   return (
     <PageBox>
