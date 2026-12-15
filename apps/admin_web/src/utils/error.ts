@@ -1,8 +1,10 @@
-import type { AxiosError } from "axios";
+import { isAxiosError, type AxiosError } from "axios";
 import type { ApiError } from "../types/Auth.types";
 
 export function getErrorMessage(error: AxiosError<ApiError> | Error | null): string | null {
   if (!error) return null;
+
+  if (!isAxiosError(error)) return error.message;
 
   const axiosError = error as AxiosError<ApiError>;
 

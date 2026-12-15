@@ -11,9 +11,11 @@ import { useLogout } from "../queries/useLogout";
 function Sidebar() {
   const navigate = useNavigate();
 
-  const { mutate: logout, isPending } = useLogout(() => {
+  const { mutate: logout, isPending } = useLogout((error) => {
     clearTokens();
-    navigate("/login");
+    navigate("/login", {
+      state: error ? { notice: "서버 로그아웃에 실패했습니다. 이 기기에서는 로그아웃되었습니다." } : null,
+    });
   });
 
   return (

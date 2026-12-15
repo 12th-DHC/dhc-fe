@@ -1,13 +1,39 @@
 import { useEffect, useState } from 'react';
 import styled from '@emotion/styled';
+import { useNavigate } from 'react-router-dom';
 import { StudentCheckBox, Navbar } from '../components/index';
 import { PageBox, ScrollBox } from '../styles/index';
+import { useLogout } from '../queries/useLogout';
+import { clearTokens } from '../utils/auth';
 
 type StatusTuple = [boolean, boolean, boolean, boolean, boolean, boolean];
 
 const ScrollBoxStyle = {
   marginTop: "10%",
 };
+
+const TopBar = styled.div`
+  width: 100%;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 8px 14px 0;
+  display: flex;
+  justify-content: flex-end;
+`;
+
+const LogoutButton = styled.button`
+  border: none;
+  background: none;
+  color: #6b7280;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+`;
 
 const SaveActionBar = styled.div`
   width: 100%;
@@ -189,11 +215,24 @@ function HomePage() {
     setIsSaveDisabled(false);
   };
 
+  const navigate = useNavigate();
+  const { mutate: logout, isPending: isLoggingOut } = useLogout((error) => {
+    clearTokens();
+    navigate('/', {
+      state: error ? { notice: '서버 로그아웃에 실패했습니다. 이 기기에서는 로그아웃되었습니다.' } : null,
+    });
+  });
+
   const SaveBtnClick = () => {
     setIsSaveDisabled(true);
   };
   return (
     <PageBox>
+      <TopBar>
+        <LogoutButton type="button" disabled={isLoggingOut} onClick={() => logout()}>
+          {isLoggingOut ? '로그아웃 중...' : '로그아웃'}
+        </LogoutButton>
+      </TopBar>
       <ScrollBox style={ScrollBoxStyle}>
         <StudentCheckBox
           status={currentStatusA}

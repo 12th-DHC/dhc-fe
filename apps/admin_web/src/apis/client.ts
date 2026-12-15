@@ -26,7 +26,11 @@ client.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // 서버는 토큰이 만료되었거나 잘못된 경우 403을 내려주기도 한다
+    const status = error.response?.status;
+    const isAuthError = status === 401 || status === 403;
+
+    if (isAuthError && !originalRequest._retry && originalRequest.url !== "/auth/admin/login") {
       originalRequest._retry = true;
 
       const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
@@ -48,6 +52,7 @@ client.interceptors.response.use(
         );
 
         const newAccessToken = response.data.accessToken;
+        if (!newAccessToken) throw error;
 
         // 새로운 액세스 토큰 저장
         localStorage.setItem(ACCESS_TOKEN_KEY, newAccessToken);
