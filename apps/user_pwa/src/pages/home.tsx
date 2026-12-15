@@ -28,6 +28,16 @@ const CLEANING_ITEMS = [
   "바닥정리 및 신발정리",
 ];
 
+const parseNotPassedItems = (reason?: string | null) => {
+  if (!reason) return new Set<number>();
+  return new Set(
+    reason
+      .split("/")
+      .map((value) => Number(value.trim()))
+      .filter((value) => Number.isInteger(value) && value >= 1 && value <= CLEANING_ITEMS.length)
+  );
+};
+
 function HomePage() {
   const today = formatDate(new Date());
 
@@ -46,20 +56,20 @@ function HomePage() {
   const isLoading = userInfoQuery.isLoading || cleaningQuery.isLoading;
   const infoError = userInfoQuery.error;
 
-  const aPassed = cleaning?.aindPassed ?? false;
-  const bPassed = cleaning?.bindPassed ?? false;
+  const aNotPassed = parseNotPassedItems(cleaning?.aindNotpassReason);
+  const bNotPassed = parseNotPassedItems(cleaning?.bindNotpassReason);
 
-  const aItems = CLEANING_ITEMS.map((label, index) => ({
-    label,
-    passed: aPassed,
-    reason: !aPassed && index === 0 ? cleaning?.aindNotpassReason : undefined,
-  }));
+  const aItems = CLEANING_ITEMS.map((label, index) => {
+    const itemNumber = index + 1;
+    const passed = cleaning ? !aNotPassed.has(itemNumber) : false;
+    return { label, passed };
+  });
 
-  const bItems = CLEANING_ITEMS.map((label, index) => ({
-    label,
-    passed: bPassed,
-    reason: !bPassed && index === 0 ? cleaning?.bindNotpassReason : undefined,
-  }));
+  const bItems = CLEANING_ITEMS.map((label, index) => {
+    const itemNumber = index + 1;
+    const passed = cleaning ? !bNotPassed.has(itemNumber) : false;
+    return { label, passed };
+  });
 
   return (
     <PageBox>
