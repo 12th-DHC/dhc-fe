@@ -1,44 +1,47 @@
 import axios, { AxiosError } from "axios";
 
-const BASE_URL = "http://localhost:8080"; // url 뒤에 / 붙이지 말 것
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "https://dhc-stag.dsmhs.kr";
 const ACCESS_TOKEN_KEY = "dhc-accessToken";
 const REFRESH_TOKEN_KEY = "dhc-refreshToken";
 
-export const setAuthTokens = (
-    accessToken: string,
-    refreshToken: string
-) => {
-    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-}
+export const getAccessToken = () => localStorage.getItem(ACCESS_TOKEN_KEY);
+export const getRefreshToken = () => localStorage.getItem(REFRESH_TOKEN_KEY);
+
+export const setAuthTokens = (accessToken: string, refreshToken: string) => {
+  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+};
 
 export const deleteAuthTokens = () => {
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
-}
-
-export const certificatedApi = axios.create({
-  baseURL: BASE_URL,
-  timeout: 5000,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+};
 
 export const api = axios.create({
   baseURL: BASE_URL,
-  timeout: 5000,
+  timeout: 10000,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-const getToken = () => {
-    return localStorage.getItem(ACCESS_TOKEN_KEY);
-}
+export const certificatedApi = axios.create({
+  baseURL: BASE_URL,
+  timeout: 10000,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+const redirectToLogin = () => {
+  deleteAuthTokens();
+  if (window.location.pathname !== "/login") {
+    window.location.href = "/login";
+  }
+};
 
 certificatedApi.interceptors.request.use((config) => {
-  const accessToken = getToken();
+  const accessToken = getAccessToken();
 
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
@@ -48,48 +51,52 @@ certificatedApi.interceptors.request.use((config) => {
 });
 
 certificatedApi.interceptors.response.use(
-    (response) => response,
-    async (error) => {
-        if (error.response?.status !== 401) {
-            return Promise.reject(error);
-        }
+  (response) => response,
+  async (error) => {
+    const status = error.response?.status;
+    const originalRequest = error.config;
 
-        // 재시도 1회 초과 실행 시 리턴 (무한 retry 방지)
-        if (error.config._retry) {
-            return Promise.reject(error);
-        }
-
-        // 재시도 표시
-        error.config._retry = true;
-
-        try {
-            const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
-
-            const response = await api.post(
-                "/auth/refresh",
-                { "refreshToken": refreshToken }
-            );
-
-            const newAccessToken = response.data.accessToken;
-
-            localStorage.setItem(ACCESS_TOKEN_KEY, newAccessToken);
-            error.config.headers.Authorization = `Bearer ${newAccessToken}`;;
-
-            return certificatedApi(error.config);
-        } catch (refreshError) {
-            localStorage.removeItem("accessToken");
-            localStorage.removeItem("refreshToken");
-
-            return Promise.reject(refreshError);
-        }
+    if (status !== 401 && status !== 403) {
+      return Promise.reject(error);
     }
-)
 
-export const handleApiError = (error: any): never => {
+    if (!originalRequest || originalRequest._retry || originalRequest.url === "/auth/refresh") {
+      redirectToLogin();
+      return Promise.reject(error);
+    }
+
+    originalRequest._retry = true;
+
+    try {
+      const refreshToken = getRefreshToken();
+      if (!refreshToken) {
+        redirectToLogin();
+        return Promise.reject(error);
+      }
+
+      const response = await api.post("/auth/refresh", { refreshToken });
+      const newAccessToken = response.data?.accessToken ?? response.data?.data?.accessToken;
+
+      if (!newAccessToken) {
+        redirectToLogin();
+        return Promise.reject(error);
+      }
+
+      localStorage.setItem(ACCESS_TOKEN_KEY, newAccessToken);
+      originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+
+      return certificatedApi(originalRequest);
+    } catch (refreshError) {
+      redirectToLogin();
+      return Promise.reject(refreshError);
+    }
+  }
+);
+
+export const handleApiError = (error: unknown): never => {
   if (error instanceof AxiosError) {
-    throw new Error(
-      `API 에러: ${error.response?.data.message || error.message}`
-    );
+    const data = error.response?.data as { message?: string; error?: { message?: string } } | undefined;
+    throw new Error(data?.error?.message || data?.message || error.message);
   }
   throw error;
 };
