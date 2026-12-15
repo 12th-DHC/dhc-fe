@@ -87,21 +87,37 @@ certificatedApi.interceptors.request.use((config) => {
   return config;
 });
 
+const redirectToLogin = () => {
+  deleteAuthTokens();
+  if (window.location.pathname !== "/login") {
+    window.location.href = "/login";
+  }
+};
+
 certificatedApi.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response?.status !== 401) {
+    const status = error.response?.status;
+    const originalRequest = error.config;
+
+    if (status !== 401 && status !== 403) {
       return Promise.reject(error);
     }
 
-    if (error.config._retry) {
+    if (!originalRequest || originalRequest._retry || originalRequest.url === "/auth/refresh") {
+      redirectToLogin();
       return Promise.reject(error);
     }
 
-    error.config._retry = true;
+    originalRequest._retry = true;
 
     try {
       const refreshToken = getRefreshToken();
+      if (!refreshToken) {
+        redirectToLogin();
+        return Promise.reject(error);
+      }
+
       const response = await api.post("/auth/refresh", { refreshToken });
       const payload = unwrapResponse<{ accessToken?: string }>(response.data);
       const newAccessToken = payload.accessToken;
@@ -111,16 +127,11 @@ certificatedApi.interceptors.response.use(
       }
 
       localStorage.setItem(ACCESS_TOKEN_KEY, newAccessToken);
-      error.config.headers.Authorization = `Bearer ${newAccessToken}`;
+      originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
 
-      return certificatedApi(error.config);
+      return certificatedApi(originalRequest);
     } catch (refreshError) {
-      deleteAuthTokens();
-
-      if (window.location.pathname !== "/login") {
-        window.location.href = "/login";
-      }
-
+      redirectToLogin();
       return Promise.reject(refreshError);
     }
   }
