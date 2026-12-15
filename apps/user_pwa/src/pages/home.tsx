@@ -29,13 +29,13 @@ const CLEANING_ITEMS = [
 ];
 
 const parseNotPassedItems = (reason?: string | null) => {
-  if (!reason) return new Set<number>();
-  return new Set(
-    reason
-      .split("/")
-      .map((value) => Number(value.trim()))
-      .filter((value) => Number.isInteger(value) && value >= 1 && value <= CLEANING_ITEMS.length)
-  );
+  if (!reason) return null;
+  const nums = reason
+    .split(/[^0-9]+/)
+    .map((value) => Number(value.trim()))
+    .filter((value) => Number.isInteger(value) && value >= 1 && value <= CLEANING_ITEMS.length);
+  if (nums.length === 0) return null;
+  return new Set(nums);
 };
 
 function HomePage() {
@@ -56,18 +56,26 @@ function HomePage() {
   const isLoading = userInfoQuery.isLoading || cleaningQuery.isLoading;
   const infoError = userInfoQuery.error;
 
-  const aNotPassed = parseNotPassedItems(cleaning?.aindNotpassReason);
-  const bNotPassed = parseNotPassedItems(cleaning?.bindNotpassReason);
+  const aNotPassed = parseNotPassedItems(cleaning?.anotpassReason);
+  const bNotPassed = parseNotPassedItems(cleaning?.bnotpassReason);
 
   const aItems = CLEANING_ITEMS.map((label, index) => {
     const itemNumber = index + 1;
-    const passed = cleaning ? !aNotPassed.has(itemNumber) : false;
+    const passed = cleaning
+      ? aNotPassed
+        ? !aNotPassed.has(itemNumber)
+        : (cleaning.apassed ?? false)
+      : false;
     return { label, passed };
   });
 
   const bItems = CLEANING_ITEMS.map((label, index) => {
     const itemNumber = index + 1;
-    const passed = cleaning ? !bNotPassed.has(itemNumber) : false;
+    const passed = cleaning
+      ? bNotPassed
+        ? !bNotPassed.has(itemNumber)
+        : (cleaning.bpassed ?? false)
+      : false;
     return { label, passed };
   });
 
