@@ -28,6 +28,16 @@ const CLEANING_ITEMS = [
   "바닥정리 및 신발정리",
 ];
 
+const parseNotPassedItems = (reason?: string | null) => {
+  if (!reason) return null;
+  const nums = reason
+    .split(/[^0-9]+/)
+    .map((value) => Number(value.trim()))
+    .filter((value) => Number.isInteger(value) && value >= 1 && value <= CLEANING_ITEMS.length);
+  if (nums.length === 0) return null;
+  return new Set(nums);
+};
+
 function HomePage() {
   const today = formatDate(new Date());
 
@@ -46,20 +56,34 @@ function HomePage() {
   const isLoading = userInfoQuery.isLoading || cleaningQuery.isLoading;
   const infoError = userInfoQuery.error;
 
-  const aPassed = cleaning?.aindPassed ?? false;
-  const bPassed = cleaning?.bindPassed ?? false;
+  const aNotPassed = parseNotPassedItems(cleaning?.anotpassReason);
+  const bNotPassed = parseNotPassedItems(cleaning?.bnotpassReason);
 
-  const aItems = CLEANING_ITEMS.map((label, index) => ({
-    label,
-    passed: aPassed,
-    reason: !aPassed && index === 0 ? cleaning?.aindNotpassReason : undefined,
-  }));
+  const aItems = [
+    ...CLEANING_ITEMS.map((label, index) => {
+      const itemNumber = index + 1;
+      const failed = cleaning
+        ? aNotPassed
+          ? aNotPassed.has(itemNumber)
+          : !cleaning.apassed
+        : false;
+      return { label, passed: failed };
+    }),
+    { label: "개인구역 청소", passed: cleaning ? !cleaning.aindPassed : false },
+  ];
 
-  const bItems = CLEANING_ITEMS.map((label, index) => ({
-    label,
-    passed: bPassed,
-    reason: !bPassed && index === 0 ? cleaning?.bindNotpassReason : undefined,
-  }));
+  const bItems = [
+    ...CLEANING_ITEMS.map((label, index) => {
+      const itemNumber = index + 1;
+      const failed = cleaning
+        ? bNotPassed
+          ? bNotPassed.has(itemNumber)
+          : !cleaning.bpassed
+        : false;
+      return { label, passed: failed };
+    }),
+    { label: "개인구역 청소", passed: cleaning ? !cleaning.bindPassed : false },
+  ];
 
   return (
     <PageBox>
