@@ -53,6 +53,11 @@ export const ExportButton = styled.button`
   &:hover {
     background: #f3e8ff;
   }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
 `;
 
 export const Badge = styled.span<{ $done: boolean }>`
@@ -63,4 +68,16 @@ export const Badge = styled.span<{ $done: boolean }>`
   font-weight: 600;
   background: ${({ $done }) => ($done ? "#dcfce7" : "#fef3c7")};
   color: ${({ $done }) => ($done ? "#16a34a" : "#d97706")};
+`;
+
+export const ExportFeedback = styled.p<{ $success?: boolean }>`
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: ${({ $success }) => ($success ? "#16a34a" : "#f84f4f")};
+`;
+
+export const StatGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
 `;

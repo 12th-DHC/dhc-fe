@@ -49,44 +49,67 @@ export const CloseButton = styled.button`
   }
 `;
 
-export const SectionLabel = styled.span`
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: #6b7280;
-  margin-bottom: 8px;
+export const MonthNav = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
 `;
 
-export const OptionGroup = styled.div`
-  margin-bottom: 16px;
-`;
-
-export const MonthGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
-`;
-
-export const WeekGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-`;
-
-export const OptionButton = styled.button<{ $selected?: boolean }>`
-  height: 36px;
+export const MonthNavButton = styled.button`
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
-  border: 1px solid ${({ $selected }) => ($selected ? mainColor : "#e5e7eb")};
-  background: ${({ $selected }) => ($selected ? "#f3e8ff" : "#fff")};
-  color: ${({ $selected }) => ($selected ? mainColor : "#374151")};
-  font-size: 13px;
+  background: #fff;
+  color: #6b7280;
+  font-size: 16px;
+  cursor: pointer;
+
+  &:hover {
+    background: #f3f4f6;
+  }
+`;
+
+export const MonthLabel = styled.span`
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
+`;
+
+export const WeekdayRow = styled.div`
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 0 1px;
+  margin-bottom: 4px;
+  text-align: center;
+  font-size: 12px;
   font-weight: 600;
+  color: #9ca3af;
+`;
+
+export const WeekRow = styled.button<{ $selected: boolean }>`
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 0;
+  margin-bottom: 2px;
+  border: 1px solid ${({ $selected }) => ($selected ? mainColor : "transparent")};
+  border-radius: 8px;
+  background: ${({ $selected }) => ($selected ? "#f3e8ff" : "transparent")};
   cursor: pointer;
 
   &:hover {
     border-color: ${mainColor};
-    color: ${mainColor};
   }
+`;
+
+export const Day = styled.span<{ $muted: boolean; $today: boolean }>`
+  line-height: 34px;
+  font-size: 13px;
+  font-weight: ${({ $today }) => ($today ? 800 : 500)};
+  color: ${({ $muted, $today }) =>
+    $today ? mainColor : $muted ? "#d1d5db" : "#374151"};
 `;
 
 export const CancelButton = styled.button`

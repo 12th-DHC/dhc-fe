@@ -1,5 +1,7 @@
 import StatCard from "../components/StatCard";
-import { rooms } from "../data/Room";
+import type { Room } from "../types/Room.types";
+import { useTodayStatistics } from "../queries/useTodayStatistics";
+import { getErrorMessage } from "../utils/error";
 import { Title, Desc } from "../styles/PageHeader.style";
 import {
   RoomSection,
@@ -10,22 +12,27 @@ import {
   Tr,
   Td,
 } from "../styles/SectionTable.style";
-import { Grid } from "../styles/Dashboard.style";
+import { Grid, ErrorText } from "../styles/Dashboard.style";
 
+const rooms: Room[] = [];
 const incompleteRooms = rooms.filter((r) => r.incompleteCount > 0);
-const uncheckedCount = incompleteRooms.length;
 
 function DashBoard() {
+  const { data, error } = useTodayStatistics();
+  const errorMessage = getErrorMessage(error);
+
   return (
     <>
       <Title>어드민 대시보드</Title>
       <Desc>기숙사 전체 청소 현황 요약</Desc>
 
       <Grid>
-        <StatCard label="전체 호실" value={rooms.length} />
-        <StatCard label="미완료 호실" value={uncheckedCount} />
-        <StatCard label="등록 이메일" value={8} />
+        <StatCard label="전체 인원" value={data?.userCount ?? "-"} />
+        <StatCard label="점검 완료" value={data?.checkedCount ?? "-"} />
+        <StatCard label="공통 통과" value={data?.passedCount ?? "-"} />
+        <StatCard label="개인 통과" value={data?.indPassedCount ?? "-"} />
       </Grid>
+      {errorMessage && <ErrorText>{errorMessage}</ErrorText>}
 
       <RoomSection>
         <SectionTitle>미완료 호실</SectionTitle>
@@ -39,6 +46,11 @@ function DashBoard() {
               </tr>
             </thead>
             <tbody>
+              {incompleteRooms.length === 0 && (
+                <Tr>
+                  <Td colSpan={3}>표시할 데이터가 없습니다.</Td>
+                </Tr>
+              )}
               {incompleteRooms.map((r) => (
                 <Tr key={r.room}>
                   <Td $bold>{r.room}</Td>

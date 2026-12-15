@@ -6,35 +6,55 @@ import {
   ModalHeader,
   ModalTitle,
   CloseButton,
-  SectionLabel,
-  OptionGroup,
-  MonthGrid,
-  WeekGrid,
-  OptionButton,
+  MonthNav,
+  MonthNavButton,
+  MonthLabel,
+  WeekdayRow,
+  WeekRow,
+  Day,
   CancelButton,
   Footer,
 } from "../styles/PeriodModal.style";
 import { Button } from "@repo/ui";
+import { getWeekStartDate, toDateKey } from "../utils/date";
 
-function PeriodModal({ month, week, onConfirm, onClose }: PeriodModalProps) {
-  const [draftMonth, setDraftMonth] = useState(month);
-  const [draftWeek, setDraftWeek] = useState(week);
+const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
+
+function getCalendarWeeks(year: number, month: number) {
+  return [1, 2, 3, 4, 5, 6].flatMap((week) => {
+    const start = getWeekStartDate(year, month, week);
+    if (!start) return [];
+
+    const [y, m, d] = start.split("-").map(Number);
+    const days = WEEKDAYS.map((_, i) => new Date(y, m - 1, d + i));
+    return [{ week, days }];
+  });
+}
+
+function PeriodModal({
+  year,
+  month,
+  week,
+  onConfirm,
+  onClose,
+}: PeriodModalProps) {
+  const [view, setView] = useState({ year, month });
+  const [selected, setSelected] = useState({ year, month, week });
+  const todayKey = toDateKey(new Date());
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
-
-      if (e.key === "Enter") {
-        const target = e.target as HTMLElement;
-        if (target.closest("[data-skip-enter]")) return;
-        e.preventDefault();
-        onConfirm(draftMonth, draftWeek);
-      }
     }
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, onConfirm, draftMonth, draftWeek]);
+  }, [onClose]);
+
+  const moveMonth = (amount: number) => {
+    const next = new Date(view.year, view.month - 1 + amount, 1);
+    setView({ year: next.getFullYear(), month: next.getMonth() + 1 });
+  };
 
   return (
     <Overlay
@@ -46,50 +66,67 @@ function PeriodModal({ month, week, onConfirm, onClose }: PeriodModalProps) {
       <ModalCard onClick={(e) => e.stopPropagation()}>
         <ModalHeader>
           <ModalTitle>기간 선택</ModalTitle>
-          <CloseButton
-            type="button"
-            onClick={onClose}
-            aria-label="닫기"
-            data-skip-enter
-          >
+          <CloseButton type="button" onClick={onClose} aria-label="닫기">
             ✕
           </CloseButton>
         </ModalHeader>
 
-        <OptionGroup>
-          <SectionLabel>월</SectionLabel>
-          <MonthGrid>
-            {Array.from({ length: 12 }, (_, i) => i + 1).map((value) => (
-              <OptionButton
-                key={value}
-                type="button"
-                $selected={draftMonth === value}
-                onClick={() => setDraftMonth(value)}
-              >
-                {value}월
-              </OptionButton>
-            ))}
-          </MonthGrid>
-        </OptionGroup>
+        <MonthNav>
+          <MonthNavButton
+            type="button"
+            onClick={() => moveMonth(-1)}
+            aria-label="이전 달"
+          >
+            ‹
+          </MonthNavButton>
+          <MonthLabel>
+            {view.year}년 {view.month}월
+          </MonthLabel>
+          <MonthNavButton
+            type="button"
+            onClick={() => moveMonth(1)}
+            aria-label="다음 달"
+          >
+            ›
+          </MonthNavButton>
+        </MonthNav>
 
-        <OptionGroup>
-          <SectionLabel>주차</SectionLabel>
-          <WeekGrid>
-            {Array.from({ length: 5 }, (_, i) => i + 1).map((value) => (
-              <OptionButton
-                key={value}
-                type="button"
-                $selected={draftWeek === value}
-                onClick={() => setDraftWeek(value)}
-              >
-                {value}주차
-              </OptionButton>
-            ))}
-          </WeekGrid>
-        </OptionGroup>
+        <WeekdayRow>
+          {WEEKDAYS.map((weekday) => (
+            <span key={weekday}>{weekday}</span>
+          ))}
+        </WeekdayRow>
+
+        {getCalendarWeeks(view.year, view.month).map((row) => {
+          const isSelected =
+            selected.year === view.year &&
+            selected.month === view.month &&
+            selected.week === row.week;
+
+          return (
+            <WeekRow
+              key={row.week}
+              type="button"
+              $selected={isSelected}
+              aria-pressed={isSelected}
+              aria-label={`${view.month}월 ${row.week}주차`}
+              onClick={() => setSelected({ ...view, week: row.week })}
+            >
+              {row.days.map((day) => (
+                <Day
+                  key={day.getDate()}
+                  $muted={day.getMonth() + 1 !== view.month}
+                  $today={toDateKey(day) === todayKey}
+                >
+                  {day.getDate()}
+                </Day>
+              ))}
+            </WeekRow>
+          );
+        })}
 
         <Footer>
-          <CancelButton type="button" onClick={onClose} data-skip-enter>
+          <CancelButton type="button" onClick={onClose}>
             취소
           </CancelButton>
           <Button
@@ -97,7 +134,9 @@ function PeriodModal({ month, week, onConfirm, onClose }: PeriodModalProps) {
             $padding="12px 0"
             $fontSize="15px"
             type="button"
-            onClick={() => onConfirm(draftMonth, draftWeek)}
+            onClick={() =>
+              onConfirm(selected.year, selected.month, selected.week)
+            }
           >
             적용
           </Button>

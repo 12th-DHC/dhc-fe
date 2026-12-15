@@ -43,6 +43,17 @@ export const SendButton = styled.button`
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+`;
+
+export const SendFeedback = styled.p<{ $success?: boolean }>`
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: ${({ $success }) => ($success ? "#16a34a" : "#f84f4f")};
 `;
 
 export const EmailRegister = styled.div`

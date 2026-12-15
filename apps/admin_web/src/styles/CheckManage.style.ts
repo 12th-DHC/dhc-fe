@@ -88,3 +88,17 @@ export const SaveButton = styled.button<{ $dirty: boolean }>`
     background-color: ${({ $dirty }) => ($dirty ? "#7f3ce0" : "#e5e7eb")};
   }
 `;
+
+export const GroupTitle = styled.p`
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #9ca3af;
+`;
+
+export const SaveFeedback = styled.p<{ $success?: boolean }>`
+  margin: 0 12px 0 0;
+  align-self: center;
+  font-size: 13px;
+  color: ${({ $success }) => ($success ? "#16a34a" : "#f84f4f")};
+`;
