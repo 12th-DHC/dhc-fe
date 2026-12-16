@@ -1,4 +1,9 @@
-import { useRef, type MouseEvent, type PointerEvent, type WheelEvent } from "react";
+import {
+  useRef,
+  type MouseEvent,
+  type PointerEvent,
+  type WheelEvent,
+} from "react";
 
 const SWIPE_DISTANCE = 40;
 const WHEEL_IDLE_MS = 120;

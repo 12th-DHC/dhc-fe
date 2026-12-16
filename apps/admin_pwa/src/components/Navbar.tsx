@@ -1,6 +1,7 @@
-import styled from "@emotion/styled";
-import { Skeleton } from "@repo/ui";
 import type { Dispatch, SetStateAction } from "react";
+import styled from "@emotion/styled";
+
+import { Skeleton } from "@repo/ui";
 
 type Floors = 1 | 2 | 3 | 4 | 5;
 
@@ -15,6 +16,108 @@ interface NavbarProps {
 }
 
 const SelectedColor = "#7C3AED";
+
+function Navbar({
+  floor,
+  setFloor,
+  floorRooms,
+  roomIdx,
+  setRoomIdx,
+  isLoading,
+  moveRoom,
+}: NavbarProps) {
+  const lastIdx = floorRooms.length - 1;
+
+  const handleFloorChange = (nextFloor: Floors) => {
+    setFloor(nextFloor);
+    setRoomIdx(0);
+  };
+
+  const handleFirstRoomClick = () => {
+    if (roomIdx !== 0) moveRoom(0, -1);
+  };
+
+  const handlePreviousRoomClick = () => {
+    moveRoom(roomIdx === 0 ? lastIdx : roomIdx - 1, -1);
+  };
+
+  const handleNextRoomClick = () => {
+    moveRoom(roomIdx === lastIdx ? 0 : roomIdx + 1, 1);
+  };
+
+  const handleLastRoomClick = () => {
+    if (roomIdx !== lastIdx) moveRoom(lastIdx, 1);
+  };
+
+  return (
+    <NavbarBox>
+      <FloorSelectBox>
+        <FloorButton
+          selected={floor === 1}
+          onClick={() => handleFloorChange(1)}
+        >
+          1층
+        </FloorButton>
+
+        <FloorButton
+          selected={floor === 2}
+          onClick={() => handleFloorChange(2)}
+        >
+          2층
+        </FloorButton>
+
+        <FloorButton
+          selected={floor === 3}
+          onClick={() => handleFloorChange(3)}
+        >
+          3층
+        </FloorButton>
+
+        <FloorButton
+          selected={floor === 4}
+          onClick={() => handleFloorChange(4)}
+        >
+          4층
+        </FloorButton>
+
+        <FloorButton
+          selected={floor === 5}
+          onClick={() => handleFloorChange(5)}
+        >
+          5층
+        </FloorButton>
+      </FloorSelectBox>
+
+      <RoomSelectBox>
+        <RoomArrowButton aria-label="첫 방" onClick={handleFirstRoomClick}>
+          «
+        </RoomArrowButton>
+
+        <RoomArrowButton aria-label="이전 방" onClick={handlePreviousRoomClick}>
+          ‹
+        </RoomArrowButton>
+
+        <RoomInfo>
+          <RoomNumber>
+            {isLoading ? (
+              <Skeleton $width="72px" $height="22px" />
+            ) : (
+              `${floorRooms[roomIdx] ?? "-"}호`
+            )}
+          </RoomNumber>
+        </RoomInfo>
+
+        <RoomArrowButton onClick={handleNextRoomClick}>
+          ›
+        </RoomArrowButton>
+
+        <RoomArrowButton onClick={handleLastRoomClick}>
+          »
+        </RoomArrowButton>
+      </RoomSelectBox>
+    </NavbarBox>
+  );
+}
 
 const NavbarBox = styled.nav`
   width: 100%;
@@ -132,107 +235,5 @@ const RoomNumber = styled.div`
   line-height: 1;
   letter-spacing: -0.5px;
 `;
-
-function Navbar({
-  floor,
-  setFloor,
-  floorRooms,
-  roomIdx,
-  setRoomIdx,
-  isLoading,
-  moveRoom,
-}: NavbarProps) {
-  const changeFloor = (nextFloor: Floors) => {
-    setFloor(nextFloor);
-    setRoomIdx(0);
-  };
-
-  const lastIdx = floorRooms.length - 1;
-
-  const firstRoom = () => {
-    if (roomIdx !== 0) moveRoom(0, -1);
-  };
-
-  const previousRoom = () => {
-    moveRoom(roomIdx === 0 ? lastIdx : roomIdx - 1, -1);
-  };
-
-  const nextRoom = () => {
-    moveRoom(roomIdx === lastIdx ? 0 : roomIdx + 1, 1);
-  };
-
-  const lastRoom = () => {
-    if (roomIdx !== lastIdx) moveRoom(lastIdx, 1);
-  };
-
-  return (
-    <NavbarBox>
-      <FloorSelectBox>
-        <FloorButton
-          selected={floor === 1}
-          onClick={() => changeFloor(1)}
-        >
-          1층
-        </FloorButton>
-
-        <FloorButton
-          selected={floor === 2}
-          onClick={() => changeFloor(2)}
-        >
-          2층
-        </FloorButton>
-
-        <FloorButton
-          selected={floor === 3}
-          onClick={() => changeFloor(3)}
-        >
-          3층
-        </FloorButton>
-
-        <FloorButton
-          selected={floor === 4}
-          onClick={() => changeFloor(4)}
-        >
-          4층
-        </FloorButton>
-
-        <FloorButton
-          selected={floor === 5}
-          onClick={() => changeFloor(5)}
-        >
-          5층
-        </FloorButton>
-      </FloorSelectBox>
-
-      <RoomSelectBox>
-        <RoomArrowButton aria-label="첫 방" onClick={firstRoom}>
-          «
-        </RoomArrowButton>
-
-        <RoomArrowButton aria-label="이전 방" onClick={previousRoom}>
-          ‹
-        </RoomArrowButton>
-
-        <RoomInfo>
-          <RoomNumber>
-            {isLoading ? (
-              <Skeleton $width="72px" $height="22px" />
-            ) : (
-              `${floorRooms[roomIdx] ?? "-"}호`
-            )}
-          </RoomNumber>
-        </RoomInfo>
-
-        <RoomArrowButton onClick={nextRoom}>
-          ›
-        </RoomArrowButton>
-
-        <RoomArrowButton onClick={lastRoom}>
-          »
-        </RoomArrowButton>
-      </RoomSelectBox>
-    </NavbarBox>
-  );
-}
 
 export default Navbar;

@@ -1,7 +1,8 @@
+import { Skeleton, SkeletonItem } from "@repo/ui";
+
 import { InnerBox } from "../styles/Box.style";
 import { SmallTitleText } from "../styles/Text.style";
 import CheckBox from "./CheckBox";
-import { Skeleton, SkeletonItem } from "@repo/ui";
 import { COMMON_ITEMS, IND_ITEMS } from "../constants/cleaning";
 
 interface StudentCheckBoxProps {

@@ -1,4 +1,5 @@
 import { client } from "./client";
+
 import type { LoginRequest, LoginResponse } from "../types/Auth.types";
 
 export const login = (body: LoginRequest): Promise<LoginResponse> =>
