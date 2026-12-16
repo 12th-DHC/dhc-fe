@@ -55,7 +55,12 @@ function HomePage() {
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data: rooms, error: roomsError, isLoading: isLoadingRooms } = useRoomStudents();
+  const {
+    data: rooms,
+    error: roomsError,
+    isLoading: isLoadingRooms,
+    refetch: refetchRooms,
+  } = useRoomStudents();
   const { mutateAsync: checkRoom } = useCheckRoom();
   const { mutate: logout, isPending: isLoggingOut } = useLogout((error) => {
     clearTokens();
@@ -190,6 +195,11 @@ function HomePage() {
   const handleRetry = () => {
     if (draft) {
       handleSaveSchedule(currentKey, draft);
+      return;
+    }
+
+    if (roomsError) {
+      refetchRooms();
       return;
     }
 
