@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 
 import DashBoard from "../pages/DashBoard";
 import RoomGraph from "../pages/RoomGraph";
@@ -53,6 +53,7 @@ function Router() {
         }
       />
       <Route path="/login" element={<Login />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

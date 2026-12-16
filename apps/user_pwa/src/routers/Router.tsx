@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 
 import LoginPage from "../pages/Login";
 import StatisticsPage from "../pages/Statistics";
@@ -15,8 +15,9 @@ const Router = () => {
         <Route path='/statistics' element={<StatisticsPage />} />
         <Route path='/setting' element={<SettingPage />} />
         <Route path='/home' element={<HomePage />} />
-        <Route path='/' element={<LoginPage />} />
+        <Route path='/' element={<Navigate to='/home' replace />} />
       </Route>
+      <Route path='*' element={<Navigate to='/home' replace />} />
     </Routes>
   );
 }
