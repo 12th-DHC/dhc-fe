@@ -72,7 +72,6 @@ function Setting() {
     mutate: resetLog,
     isPending: isResetting,
     isSuccess: isResetSuccess,
-    data: resetData,
     error: resetError,
     reset: resetResetLogState,
   } = useResetLog();
@@ -194,7 +193,7 @@ function Setting() {
           onConfirm={(password) => resetLog({ adminPassword: password })}
           isPending={isResetting}
           isSuccess={isResetSuccess}
-          successMessage={resetData?.message}
+          successMessage="전체 호실을 초기화했습니다."
           errorMessage={resetErrorMessage}
         />
       )}
