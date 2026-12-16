@@ -1,4 +1,5 @@
 import Navbar from "../components/Navbar";
+import { SkeletonItem } from "@repo/ui";
 import { AutoCenterdBox, PageBox, ScrollBox } from "../styles/Box.style";
 import CheckBar from "../components/CheckBar";
 import TitleBar from "../components/TitleBar";
@@ -42,7 +43,10 @@ function StatisticsPage() {
       <ScrollBox>
         <TitleBar title={"주차별 통계"} description={"주차별 미완료 개수를 확인하세요."} />
         <AutoCenterdBox style={CheckBoxesBoxStyle}>
-          {isLoading && <MessageText>불러오는 중...</MessageText>}
+          {isLoading &&
+            Array.from({ length: 5 }, (_, i) => (
+              <SkeletonItem key={i} lineWidth="40%" />
+            ))}
           {error && <MessageText>통계를 불러오지 못했습니다.</MessageText>}
           {!isLoading && !error && (data?.length ?? 0) === 0 && (
             <MessageText>이번 달 통계가 없습니다.</MessageText>

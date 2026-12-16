@@ -6,7 +6,7 @@ import Input from "../components/Input";
 import { useEffect, useState } from "react";
 import { IoKeyOutline } from "react-icons/io5";
 import { MdOutlineEmail } from "react-icons/md";
-import { Button } from "@repo/ui";
+import { Button, Skeleton } from "@repo/ui";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../apis/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -149,7 +149,13 @@ function SettingPage() {
         <GrayInnerBox style={SettingBoxStyle}>
           <TitleText>비밀번호 변경</TitleText>
           <SubText>
-            {roomNumber ? `${roomNumber}호 비밀번호를 변경합니다.` : "호실 정보를 불러오는 중입니다."}
+            {userInfoQuery.isLoading ? (
+              <Skeleton $width="70%" />
+            ) : roomNumber ? (
+              `${roomNumber}호 비밀번호를 변경합니다.`
+            ) : (
+              "호실 정보를 불러오지 못했습니다."
+            )}
           </SubText>
           <Input
             title={"현재 비밀번호"}
@@ -189,7 +195,11 @@ function SettingPage() {
         <GrayInnerBox style={SettingBoxStyle}>
           <TitleText>알림 이메일 등록</TitleText>
           <SubText>
-            A: {aRegistered || "미등록"} / B: {bRegistered || "미등록"}
+            {userInfoQuery.isLoading ? (
+              <Skeleton $width="70%" />
+            ) : (
+              `A: ${aRegistered || "미등록"} / B: ${bRegistered || "미등록"}`
+            )}
           </SubText>
           <Input
             title={"A 학생 이메일"}
