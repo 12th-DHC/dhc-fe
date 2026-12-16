@@ -36,6 +36,26 @@ export type CleaningSearchResponse = {
   bindNotpassReason: string;
 };
 
+type RawCleaningSearchResponse = {
+  date: string;
+  aPassed?: boolean;
+  apassed?: boolean;
+  aNotpassReason?: string | null;
+  anotpassReason?: string | null;
+  aIndPassed?: boolean;
+  aindPassed?: boolean;
+  aIndNotpassReason?: string | null;
+  aindNotpassReason?: string | null;
+  bPassed?: boolean;
+  bpassed?: boolean;
+  bNotpassReason?: string | null;
+  bnotpassReason?: string | null;
+  bIndPassed?: boolean;
+  bindPassed?: boolean;
+  bIndNotpassReason?: string | null;
+  bindNotpassReason?: string | null;
+};
+
 export type WeeklyUserStatisticsResponse = {
   week: number;
   incompleteCount: number;
@@ -75,6 +95,18 @@ const normalizeUserInfo = (raw: RawUserInfoResponse): UserInfoResponse => ({
   bemail: raw.bemail ?? raw.bEmail ?? "",
 });
 
+const normalizeCleaningSearch = (raw: RawCleaningSearchResponse): CleaningSearchResponse => ({
+  date: raw.date,
+  apassed: raw.apassed ?? raw.aPassed ?? false,
+  anotpassReason: raw.anotpassReason ?? raw.aNotpassReason ?? "",
+  aindPassed: raw.aindPassed ?? raw.aIndPassed ?? false,
+  aindNotpassReason: raw.aindNotpassReason ?? raw.aIndNotpassReason ?? "",
+  bpassed: raw.bpassed ?? raw.bPassed ?? false,
+  bnotpassReason: raw.bnotpassReason ?? raw.bNotpassReason ?? "",
+  bindPassed: raw.bindPassed ?? raw.bIndPassed ?? false,
+  bindNotpassReason: raw.bindNotpassReason ?? raw.bIndNotpassReason ?? "",
+});
+
 export const getUserInfo = async (): Promise<UserInfoResponse> => {
   const response = await certificatedApi.get<RawUserInfoResponse | { data: RawUserInfoResponse }>(
     "/users/info"
@@ -87,9 +119,9 @@ export const getCleaningSearch = async (
 ): Promise<CleaningSearchResponse | null> => {
   try {
     const response = await certificatedApi.get<
-      CleaningSearchResponse | { data: CleaningSearchResponse }
+      RawCleaningSearchResponse | { data: RawCleaningSearchResponse }
     >("/users/search", { params: { date } });
-    return unwrapResponse<CleaningSearchResponse>(response.data);
+    return normalizeCleaningSearch(unwrapResponse<RawCleaningSearchResponse>(response.data));
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 404) {
       return null;
