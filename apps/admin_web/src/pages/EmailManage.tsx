@@ -1,23 +1,16 @@
-import { Title, Desc } from "../styles/PageHeader.style";
 import { useState } from "react";
+import styled from "@emotion/styled";
+
 import { useRoomEmails } from "../queries/useRoomEmails";
-import RoomEmailCard from "../components/RoomEmailCard";
-import RoomEmailSkeleton from "../components/RoomEmailSkeleton";
 import { useSendAlarm } from "../queries/useSendAlarm";
 import { useTodayStatistics } from "../queries/useTodayStatistics";
+
+import RoomEmailCard from "../components/RoomEmailCard";
+import RoomEmailSkeleton from "../components/RoomEmailSkeleton";
+
+import { Title, Desc } from "../styles/PageHeader.style";
 import { getErrorMessage } from "../utils/error";
 import { toDateKey } from "../utils/date";
-import {
-  Head,
-  Text,
-  Alarm,
-  CardInfo,
-  CardTitle,
-  CardDesc,
-  SendButton,
-  SendFeedback,
-  EmailRegister,
-} from "../styles/EmailManage.style";
 import { SectionTitle } from "../styles/SectionTable.style";
 
 function EmailManage() {
@@ -29,15 +22,16 @@ function EmailManage() {
     reset,
   } = useSendAlarm();
   const { refetch: fetchStatistics, isFetching } = useTodayStatistics();
-  const [notice, setNotice] = useState<string | null>(null);
-  const [checkError, setCheckError] = useState<Error | null>(null);
-  const errorMessage = getErrorMessage(checkError ?? error);
-
   const {
     data: roomEmails,
     isLoading: isLoadingEmails,
     error: emailsError,
   } = useRoomEmails();
+
+  const [notice, setNotice] = useState<string | null>(null);
+  const [checkError, setCheckError] = useState<Error | null>(null);
+
+  const errorMessage = getErrorMessage(checkError ?? error);
   const emailsErrorMessage = getErrorMessage(emailsError);
 
   const handleSendClick = async () => {
@@ -125,5 +119,68 @@ function EmailManage() {
     </>
   );
 }
+
+const Head = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+`;
+
+const Text = styled.div``;
+
+const Alarm = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid #eee;
+  background-color: #d8d8d847;
+`;
+
+const CardInfo = styled.div``;
+
+const CardTitle = styled.h3`
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 4px;
+  color: #000000;
+`;
+
+const CardDesc = styled.p`
+  font-size: 13px;
+  color: #888;
+  margin: 0;
+`;
+
+const SendButton = styled.button`
+  background: linear-gradient(90deg, #7f5af0, #6246ea);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+`;
+
+const SendFeedback = styled.p<{ $success?: boolean }>`
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: ${({ $success }) => ($success ? "#16a34a" : "#f84f4f")};
+`;
+
+const EmailRegister = styled.div`
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+`;
 
 export default EmailManage;

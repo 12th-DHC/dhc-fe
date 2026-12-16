@@ -1,4 +1,16 @@
 import { useState } from "react";
+import styled from "@emotion/styled";
+
+import { useRoomStatuses } from "../queries/useRoomStatuses";
+import { useExportExcel } from "../queries/useExportExcel";
+import { useWeeklyStatistics } from "../queries/useWeeklyStatistics";
+
+import { Skeleton, mainColor } from "@repo/ui";
+import StatCard from "../components/StatCard";
+import SkeletonRows from "../components/SkeletonRows";
+import PeriodModal from "../components/PeriodModal";
+import ExportConfirmModal from "../components/ExportConfirmModal";
+
 import { Title, Desc } from "../styles/PageHeader.style";
 import {
   RoomSection,
@@ -9,35 +21,16 @@ import {
   Tr,
   Td,
 } from "../styles/SectionTable.style";
-import {
-  Head,
-  Text,
-  ExportButton,
-  Badge,
-  HeadActions,
-  PeriodTrigger,
-  ExportFeedback,
-  StatGrid,
-} from "../styles/RoomGraph.style";
-import { Skeleton } from "@repo/ui";
-import StatCard from "../components/StatCard";
-import SkeletonRows from "../components/SkeletonRows";
-import PeriodModal from "../components/PeriodModal";
-import ExportConfirmModal from "../components/ExportConfirmModal";
-import { useRoomStatuses } from "../queries/useRoomStatuses";
-import { useExportExcel } from "../queries/useExportExcel";
-import { useWeeklyStatistics } from "../queries/useWeeklyStatistics";
 import { getErrorMessage } from "../utils/error";
 import { getWeekStartDate } from "../utils/date";
 
+const badgeColors = {
+  완료: { background: "#dcfce7", color: "#16a34a" },
+  미완료: { background: "#fef3c7", color: "#d97706" },
+  "기록 없음": { background: "#f3f4f6", color: "#6b7280" },
+};
+
 function RoomGraph() {
-  const [year, setYear] = useState(new Date().getFullYear());
-  const [month, setMonth] = useState(new Date().getMonth() + 1);
-  const [week, setWeek] = useState(1);
-  const [isPeriodModalOpen, setIsPeriodModalOpen] = useState(false);
-
-  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
-
   const {
     mutate: exportExcel,
     isPending,
@@ -45,24 +38,30 @@ function RoomGraph() {
     error,
     reset,
   } = useExportExcel();
-  const weekStartDate = getWeekStartDate(year, month, week);
-  const errorMessage = getErrorMessage(error);
+  const {
+    data: rooms = [],
+    error: roomsError,
+    isLoading: isLoadingRooms,
+  } = useRoomStatuses();
+
+  const [year, setYear] = useState(new Date().getFullYear());
+  const [month, setMonth] = useState(new Date().getMonth() + 1);
+  const [week, setWeek] = useState(1);
+  const [isPeriodModalOpen, setIsPeriodModalOpen] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   const {
     data: statistics,
     error: statisticsError,
     isLoading: isLoadingStatistics,
   } = useWeeklyStatistics({ year, month, week });
-  const statisticsErrorMessage = getErrorMessage(statisticsError);
 
-  const {
-    data: rooms = [],
-    error: roomsError,
-    isLoading: isLoadingRooms,
-  } = useRoomStatuses();
+  const weekStartDate = getWeekStartDate(year, month, week);
+  const errorMessage = getErrorMessage(error);
+  const statisticsErrorMessage = getErrorMessage(statisticsError);
   const roomsErrorMessage = getErrorMessage(roomsError);
 
-  const runExport = () => {
+  const handleExportConfirm = () => {
     setIsExportModalOpen(false);
     if (weekStartDate) exportExcel({ weekStartDate });
   };
@@ -72,7 +71,7 @@ function RoomGraph() {
       setIsExportModalOpen(true);
       return;
     }
-    runExport();
+    handleExportConfirm();
   };
 
   return (
@@ -175,7 +174,7 @@ function RoomGraph() {
 
       {isExportModalOpen && (
         <ExportConfirmModal
-          onConfirm={runExport}
+          onConfirm={handleExportConfirm}
           onClose={() => setIsExportModalOpen(false)}
         />
       )}
@@ -198,5 +197,86 @@ function RoomGraph() {
     </>
   );
 }
+
+const Head = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+`;
+
+const Text = styled.div``;
+
+const HeadActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+const PeriodTrigger = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0 14px;
+  cursor: pointer;
+
+  span {
+    color: ${mainColor};
+    font-size: 10px;
+  }
+
+  &:hover {
+    border-color: ${mainColor};
+  }
+`;
+
+const ExportButton = styled.button`
+  background: #fff;
+  border: 1.5px solid ${mainColor};
+  color: ${mainColor};
+  font-size: 15px;
+  font-weight: 600;
+  padding: 12px 24px;
+  border-radius: 10px;
+  cursor: pointer;
+
+  &:hover {
+    background: #f3e8ff;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+`;
+
+const Badge = styled.span<{ $status: keyof typeof badgeColors }>`
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 25%;
+  font-size: 12px;
+  font-weight: 600;
+  background: ${({ $status }) => badgeColors[$status].background};
+  color: ${({ $status }) => badgeColors[$status].color};
+`;
+
+const ExportFeedback = styled.p<{ $success?: boolean }>`
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: ${({ $success }) => ($success ? "#16a34a" : "#f84f4f")};
+`;
+
+const StatGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+`;
 
 export default RoomGraph;

@@ -1,8 +1,12 @@
+import styled from "@emotion/styled";
+
+import { useIncompleteRooms } from "../queries/useIncompleteRooms";
+import { useTodayStatistics } from "../queries/useTodayStatistics";
+
 import { Skeleton } from "@repo/ui";
 import StatCard from "../components/StatCard";
 import SkeletonRows from "../components/SkeletonRows";
-import { useIncompleteRooms } from "../queries/useIncompleteRooms";
-import { useTodayStatistics } from "../queries/useTodayStatistics";
+
 import { getErrorMessage } from "../utils/error";
 import { Title, Desc } from "../styles/PageHeader.style";
 import {
@@ -14,7 +18,6 @@ import {
   Tr,
   Td,
 } from "../styles/SectionTable.style";
-import { Grid, ErrorText } from "../styles/Dashboard.style";
 
 function DashBoard() {
   const { data, error, isLoading } = useTodayStatistics();
@@ -74,5 +77,17 @@ function DashBoard() {
     </>
   );
 }
+
+const Grid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+`;
+
+const ErrorText = styled.p`
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #f84f4f;
+`;
 
 export default DashBoard;

@@ -1,4 +1,5 @@
 import { Skeleton } from "@repo/ui";
+
 import { Tr, Td } from "../styles/SectionTable.style";
 
 const WIDTHS = ["48px", "70%", "56px", "32px"];

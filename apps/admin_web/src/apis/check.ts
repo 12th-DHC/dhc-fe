@@ -1,5 +1,7 @@
 import { isAxiosError } from "axios";
+
 import { client } from "./client";
+
 import type { RoomCheckRequest, RoomCheckResult } from "../types/Check.types";
 
 type RawRoomCheckResult = Partial<

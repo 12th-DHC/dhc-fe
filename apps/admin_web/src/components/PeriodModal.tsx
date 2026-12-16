@@ -1,21 +1,9 @@
 import { useEffect, useState } from "react";
+import styled from "@emotion/styled";
+
+import { Button, mainColor } from "@repo/ui";
+
 import type { PeriodModalProps } from "../types/PeriodModal.types";
-import {
-  Overlay,
-  ModalCard,
-  ModalHeader,
-  ModalTitle,
-  CloseButton,
-  MonthNav,
-  MonthNavButton,
-  MonthLabel,
-  WeekdayRow,
-  WeekRow,
-  Day,
-  CancelButton,
-  Footer,
-} from "../styles/PeriodModal.style";
-import { Button } from "@repo/ui";
 import { getWeekStartDate, toDateKey } from "../utils/date";
 
 const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
@@ -40,8 +28,6 @@ function PeriodModal({
 }: PeriodModalProps) {
   const [view, setView] = useState({ year, month });
   const [selected, setSelected] = useState({ year, month, week });
-  const todayKey = toDateKey(new Date());
-
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
@@ -51,7 +37,9 @@ function PeriodModal({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const moveMonth = (amount: number) => {
+  const todayKey = toDateKey(new Date());
+
+  const handleMonthChange = (amount: number) => {
     const next = new Date(view.year, view.month - 1 + amount, 1);
     setView({ year: next.getFullYear(), month: next.getMonth() + 1 });
   };
@@ -74,7 +62,7 @@ function PeriodModal({
         <MonthNav>
           <MonthNavButton
             type="button"
-            onClick={() => moveMonth(-1)}
+            onClick={() => handleMonthChange(-1)}
             aria-label="이전 달"
           >
             ‹
@@ -84,7 +72,7 @@ function PeriodModal({
           </MonthLabel>
           <MonthNavButton
             type="button"
-            onClick={() => moveMonth(1)}
+            onClick={() => handleMonthChange(1)}
             aria-label="다음 달"
           >
             ›
@@ -145,5 +133,138 @@ function PeriodModal({
     </Overlay>
   );
 }
+
+const Overlay = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(17, 24, 39, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+`;
+
+const ModalCard = styled.div`
+  width: 380px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.2);
+`;
+
+const ModalHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+`;
+
+const ModalTitle = styled.h3`
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+`;
+
+const CloseButton = styled.button`
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #6b7280;
+  font-size: 16px;
+  cursor: pointer;
+
+  &:hover {
+    background: #f3f4f6;
+    color: #111827;
+  }
+`;
+
+const MonthNav = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+`;
+
+const MonthNavButton = styled.button`
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #6b7280;
+  font-size: 16px;
+  cursor: pointer;
+
+  &:hover {
+    background: #f3f4f6;
+  }
+`;
+
+const MonthLabel = styled.span`
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
+`;
+
+const WeekdayRow = styled.div`
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 0 1px;
+  margin-bottom: 4px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #9ca3af;
+`;
+
+const WeekRow = styled.button<{ $selected: boolean }>`
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 0;
+  margin-bottom: 2px;
+  border: 1px solid ${({ $selected }) => ($selected ? mainColor : "transparent")};
+  border-radius: 8px;
+  background: ${({ $selected }) => ($selected ? "#f3e8ff" : "transparent")};
+  cursor: pointer;
+
+  &:hover {
+    border-color: ${mainColor};
+  }
+`;
+
+const Day = styled.span<{ $muted: boolean; $today: boolean }>`
+  line-height: 34px;
+  font-size: 13px;
+  font-weight: ${({ $today }) => ($today ? 800 : 500)};
+  color: ${({ $muted, $today }) =>
+    $today ? mainColor : $muted ? "#d1d5db" : "#374151"};
+`;
+
+const CancelButton = styled.button`
+  width: 50%;
+  height: 44px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: #f3f4f6;
+  }
+`;
+
+const Footer = styled.div`
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+`;
 
 export default PeriodModal;

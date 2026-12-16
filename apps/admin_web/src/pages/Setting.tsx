@@ -1,27 +1,15 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Title } from "../styles/PageHeader.style";
-import Dropdown from "../components/Dropdown";
-import ResetConfirmModal from "../components/ResetConfirmModal";
+import styled from "@emotion/styled";
+
 import useClickOutside from "../hooks/useClickOutside";
 import { useChangePassword } from "../queries/useChangePassword";
-import { getErrorMessage } from "../utils/error";
 import { useResetLog } from "../queries/useResetLog";
-import {
-  SettingList,
-  SettingCard,
-  CardInfo,
-  CardTitle,
-  CardDesc,
-  TimeBadge,
-  TimeEditWrapper,
-  TimePopover,
-  TimeSelectRow,
-  PasswordForm,
-  PasswordInput,
-  PasswordFeedback,
-  SaveButton,
-  ResetButton,
-} from "../styles/Setting.style";
+
+import Dropdown from "../components/Dropdown";
+import ResetConfirmModal from "../components/ResetConfirmModal";
+
+import { Title } from "../styles/PageHeader.style";
+import { getErrorMessage } from "../utils/error";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
@@ -44,15 +32,15 @@ function Setting() {
   const [hour, setHour] = useState(0);
   const [minute, setMinute] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
-  const wrapperRef = useRef<HTMLDivElement>(null);
-
-  useClickOutside(wrapperRef, isOpen, () => setIsOpen(false));
-
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newPasswordCheck, setNewPasswordCheck] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  useClickOutside(wrapperRef, isOpen, () => setIsOpen(false));
 
   const {
     mutate: changePassword,
@@ -64,10 +52,6 @@ function Setting() {
     setNewPassword("");
     setNewPasswordCheck("");
   });
-
-  const apiErrorMessage = getErrorMessage(changePasswordError);
-  const feedback = formError ?? apiErrorMessage;
-
   const {
     mutate: resetLog,
     isPending: isResetting,
@@ -76,9 +60,11 @@ function Setting() {
     reset: resetResetLogState,
   } = useResetLog();
 
+  const apiErrorMessage = getErrorMessage(changePasswordError);
+  const feedback = formError ?? apiErrorMessage;
   const resetErrorMessage = getErrorMessage(resetError);
 
-  const openResetModal = () => {
+  const handleResetClick = () => {
     resetResetLogState();
     setIsResetModalOpen(true);
   };
@@ -181,7 +167,7 @@ function Setting() {
               없습니다.
             </CardDesc>
           </CardInfo>
-          <ResetButton type="button" onClick={openResetModal}>
+          <ResetButton type="button" onClick={handleResetClick}>
             전체 초기화
           </ResetButton>
         </SettingCard>
@@ -200,5 +186,144 @@ function Setting() {
     </>
   );
 }
+
+const SettingList = styled.div`
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+`;
+
+const SettingCard = styled.div<{ $danger?: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid ${({ $danger }) => ($danger ? "#fecaca" : "#eee")};
+  background-color: ${({ $danger }) => ($danger ? "#fef2f2" : "#d8d8d847")};
+`;
+
+const CardInfo = styled.div``;
+
+const CardTitle = styled.h3<{ $danger?: boolean }>`
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 4px;
+  color: ${({ $danger }) => ($danger ? "#dc2626" : "#000000")};
+`;
+
+const CardDesc = styled.p`
+  font-size: 13px;
+  color: #888;
+  margin: 0;
+`;
+
+const TimeBadge = styled.button`
+  background: #fff;
+  color: #111;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: #f9fafb;
+  }
+`;
+
+const TimeEditWrapper = styled.div`
+  position: relative;
+`;
+
+const TimePopover = styled.div`
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+`;
+
+const TimeSelectRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+`;
+
+const PasswordForm = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 280px;
+`;
+
+const PasswordInput = styled.input`
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  font-size: 14px;
+
+  &:focus {
+    outline: none;
+    border-color: #954ff8;
+  }
+`;
+
+const PasswordFeedback = styled.p<{ $success?: boolean }>`
+  font-size: 13px;
+  margin: -4px 0 0;
+  color: ${({ $success }) => ($success ? "#16a34a" : "#e5484d")};
+`;
+
+const SaveButton = styled.button`
+  align-self: flex-start;
+  background: #954ff8;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: #7f3ce0;
+  }
+
+  &:disabled {
+    background: #d9c8f5;
+    cursor: not-allowed;
+  }
+`;
+
+const ResetButton = styled.button`
+  background: #fff;
+  color: #dc2626;
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: #fee2e2;
+  }
+`;
 
 export default Setting;

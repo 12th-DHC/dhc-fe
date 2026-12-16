@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
+
 import { searchRoomNumbers } from "../apis/room";
+
 import type { ApiError } from "../types/Auth.types";
 
 export function useRoomSearch(prefix: string) {

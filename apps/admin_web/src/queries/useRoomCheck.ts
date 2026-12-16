@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
+
 import { getRoomCheck } from "../apis/check";
+
 import type { ApiError } from "../types/Auth.types";
 import type { RoomCheckResult } from "../types/Check.types";
 

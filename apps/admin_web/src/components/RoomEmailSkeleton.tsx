@@ -1,9 +1,10 @@
 import { Skeleton } from "@repo/ui";
+
 import {
   CardWrapper,
   RoomHeader,
   StudentRow,
-} from "./styles/RoomEmailCard.style";
+} from "../styles/RoomEmailCard.style";
 
 function RoomEmailSkeleton() {
   return (

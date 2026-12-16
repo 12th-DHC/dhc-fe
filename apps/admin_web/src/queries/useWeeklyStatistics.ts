@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
+
 import { getWeeklyStatistics } from "../apis/statistics";
+
 import type { ApiError } from "../types/Auth.types";
 import type {
   Statistics,

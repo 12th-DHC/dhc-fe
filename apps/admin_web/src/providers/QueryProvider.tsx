@@ -1,6 +1,12 @@
 import { useState, type ReactNode } from "react";
-import { QueryCache, QueryClient, QueryClientProvider, MutationCache } from "@tanstack/react-query";
+import {
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+  MutationCache,
+} from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+
 import { getErrorMessage } from "../utils/error";
 
 interface QueryProviderProps {
