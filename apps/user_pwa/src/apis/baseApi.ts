@@ -90,7 +90,8 @@ certificatedApi.interceptors.request.use((config) => {
 certificatedApi.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response?.status !== 401) {
+    const status = error.response?.status;
+    if (status !== 401 && status !== 403) {
       return Promise.reject(error);
     }
 
