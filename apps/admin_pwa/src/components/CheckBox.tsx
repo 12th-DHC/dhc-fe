@@ -9,6 +9,7 @@ interface CheckBoxProps {
   idx: number;
   room: number;
   alpha: string;
+  iconRight?: boolean;
   changeCheck: (
     room: number,
     idx: number,
@@ -17,7 +18,7 @@ interface CheckBoxProps {
   ) => void;
 }
 
-const GrayOutBox = styled.div`
+const GrayOutBox = styled.div<{ $iconRight?: boolean }>`
   width: 100%;
   height: auto;
 
@@ -28,7 +29,8 @@ const GrayOutBox = styled.div`
   border-radius: 15px;
 
   display: flex;
-  flex-direction: row;
+  flex-direction: ${({ $iconRight }) => ($iconRight ? "row-reverse" : "row")};
+  justify-content: ${({ $iconRight }) => ($iconRight ? "space-between" : "flex-start")};
 
   align-items: center;
 
@@ -64,6 +66,7 @@ function CheckBox({
   idx,
   room,
   alpha,
+  iconRight,
   changeCheck,
 }: CheckBoxProps) {
   const color = status ? "#f84f4f" : "#efedf5";
@@ -74,6 +77,7 @@ function CheckBox({
   };
   return (
     <GrayOutBox
+      $iconRight={iconRight}
       role="checkbox"
       aria-checked={status}
       tabIndex={0}

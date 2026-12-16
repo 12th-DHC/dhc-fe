@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { Skeleton } from "@repo/ui";
 import type { Dispatch, SetStateAction } from "react";
 
 type Floors = 1 | 2 | 3 | 4 | 5;
@@ -9,6 +10,8 @@ interface NavbarProps {
   floorRooms: number[];
   roomIdx: number;
   setRoomIdx: Dispatch<SetStateAction<number>>;
+  isLoading: boolean;
+  moveRoom: (nextIdx: number, step: 1 | -1) => void;
 }
 
 const SelectedColor = "#7C3AED";
@@ -136,30 +139,30 @@ function Navbar({
   floorRooms,
   roomIdx,
   setRoomIdx,
+  isLoading,
+  moveRoom,
 }: NavbarProps) {
   const changeFloor = (nextFloor: Floors) => {
     setFloor(nextFloor);
     setRoomIdx(0);
   };
 
+  const lastIdx = floorRooms.length - 1;
+
   const firstRoom = () => {
-    setRoomIdx(0);
+    if (roomIdx !== 0) moveRoom(0, -1);
   };
 
   const previousRoom = () => {
-    setRoomIdx(prev =>
-      prev === 0 ? floorRooms.length - 1 : prev - 1
-    );
+    moveRoom(roomIdx === 0 ? lastIdx : roomIdx - 1, -1);
   };
 
   const nextRoom = () => {
-    setRoomIdx(prev =>
-      prev === floorRooms.length - 1 ? 0 : prev + 1
-    );
+    moveRoom(roomIdx === lastIdx ? 0 : roomIdx + 1, 1);
   };
 
   const lastRoom = () => {
-    setRoomIdx(floorRooms.length - 1);
+    if (roomIdx !== lastIdx) moveRoom(lastIdx, 1);
   };
 
   return (
@@ -212,7 +215,11 @@ function Navbar({
 
         <RoomInfo>
           <RoomNumber>
-            {floorRooms[roomIdx]}호
+            {isLoading ? (
+              <Skeleton $width="72px" $height="22px" />
+            ) : (
+              `${floorRooms[roomIdx] ?? "-"}호`
+            )}
           </RoomNumber>
         </RoomInfo>
 
