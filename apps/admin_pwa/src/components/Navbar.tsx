@@ -13,6 +13,7 @@ interface NavbarProps {
   setRoomIdx: Dispatch<SetStateAction<number>>;
   isLoading: boolean;
   moveRoom: (nextIdx: number, step: 1 | -1) => void;
+  stepRoom: (step: 1 | -1) => void;
 }
 
 const SelectedColor = "#7C3AED";
@@ -25,6 +26,7 @@ function Navbar({
   setRoomIdx,
   isLoading,
   moveRoom,
+  stepRoom,
 }: NavbarProps) {
   const lastIdx = floorRooms.length - 1;
 
@@ -38,11 +40,11 @@ function Navbar({
   };
 
   const handlePreviousRoomClick = () => {
-    moveRoom(roomIdx === 0 ? lastIdx : roomIdx - 1, -1);
+    stepRoom(-1);
   };
 
   const handleNextRoomClick = () => {
-    moveRoom(roomIdx === lastIdx ? 0 : roomIdx + 1, 1);
+    stepRoom(1);
   };
 
   const handleLastRoomClick = () => {

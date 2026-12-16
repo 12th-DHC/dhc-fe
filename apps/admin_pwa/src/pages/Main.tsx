@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
+import { isCancelledError, useQueryClient } from "@tanstack/react-query";
 import styled from "@emotion/styled";
 
+import { getRoomCheck } from "../apis/check";
 import { useLogout } from "../queries/useLogout";
 import { useCheckRoom } from "../queries/useCheckRoom";
 import { useRoomCheck } from "../queries/useRoomCheck";
@@ -21,6 +23,8 @@ type Floor = 1 | 2 | 3 | 4 | 5;
 
 type SaveState = "waiting" | "saving" | "saved" | Error;
 
+type Drafts = Record<string, RoomStatus>;
+
 const ZONE_CHECK_DAYS = [2, 5];
 
 const ScrollBoxStyle = {
@@ -30,21 +34,27 @@ const ScrollBoxStyle = {
   viewTransitionName: "room",
 } as const;
 
-const DRAFTS_KEY = "checkDrafts";
+const DRAFTS_KEY = "pendingChecks";
 const AUTO_SAVE_DELAY = 1000;
 
-function loadDrafts(date: string): Record<number, RoomStatus> {
-  const stored = localStorage.getItem(DRAFTS_KEY);
-  if (!stored) return {};
+function loadDrafts(): Drafts {
+  return JSON.parse(localStorage.getItem(DRAFTS_KEY) ?? "{}");
+}
 
-  const data = JSON.parse(stored);
-  return data.date === date ? data.drafts : {};
+function toDraftKey(date: string, room: number) {
+  return `${date}/${room}`;
+}
+
+function parseDraftKey(key: string) {
+  const [date, room] = key.split("/");
+  return { date, room: Number(room) };
 }
 
 function HomePage() {
   const today = toDateKey(new Date());
 
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data: rooms, error: roomsError, isLoading: isLoadingRooms } = useRoomStudents();
   const { mutateAsync: checkRoom } = useCheckRoom();
   const { mutate: logout, isPending: isLoggingOut } = useLogout((error) => {
@@ -56,11 +66,12 @@ function HomePage() {
 
   const [currentFloor, setCurrentFloor] = useState<Floor>(2);
   const [currentRoomIdx, setCurrentRoomIdx] = useState(0);
-  const [drafts, setDrafts] = useState(() => loadDrafts(today));
-  const [saveStates, setSaveStates] = useState<Record<number, SaveState>>({});
+  const [drafts, setDrafts] = useState(loadDrafts);
+  const [saveStates, setSaveStates] = useState<Record<string, SaveState | undefined>>({});
+  const [passedKey, setPassedKey] = useState<string | null>(null);
 
-  const timers = useRef(new Map<number, number>());
-  const latest = useRef(new Map<number, RoomStatus>());
+  const timers = useRef(new Map<string, number>());
+  const latest = useRef(new Map<string, RoomStatus>());
 
   const floorRooms = (rooms ?? [])
     .map((room) => room.roomNumber)
@@ -77,74 +88,119 @@ function HomePage() {
   } = useRoomCheck(currentRoom, today);
 
   const students = rooms?.find((room) => room.roomNumber === currentRoom);
-  const draft = drafts[currentRoom];
+  const currentKey = toDraftKey(today, currentRoom);
+  const draft = drafts[currentKey];
   const status = draft ?? toRoomStatus(savedResult ?? null);
-  const saveState = saveStates[currentRoom];
+  const saveState = saveStates[currentKey];
+  const passedRoom =
+    passedKey && saveStates[passedKey] === "saved" ? parseDraftKey(passedKey).room : null;
+  const failedKeys = Object.keys(saveStates).filter(
+    (key) => key !== currentKey && saveStates[key] instanceof Error,
+  );
+  const failedRooms = failedKeys.map((key) => `${parseDraftKey(key).room}호`).join(", ");
   const showZoneCheck = ZONE_CHECK_DAYS.includes(new Date().getDay());
   const errorMessage = getErrorMessage(
     (saveState instanceof Error ? saveState : null) ?? loadError ?? roomsError,
   );
 
-  const handleDraftChange = (room: number, next: RoomStatus | null) => {
+  const handleDraftChange = (key: string, next: RoomStatus | null) => {
     setDrafts((prev) => {
       const updated = { ...prev };
 
       if (next) {
-        updated[room] = next;
+        updated[key] = next;
       } else {
-        delete updated[room];
+        delete updated[key];
       }
 
-      localStorage.setItem(DRAFTS_KEY, JSON.stringify({ date: today, drafts: updated }));
+      localStorage.setItem(DRAFTS_KEY, JSON.stringify(updated));
       return updated;
     });
   };
 
-  const handleSaveStateChange = (room: number, state: SaveState) => {
-    setSaveStates((prev) => ({ ...prev, [room]: state }));
+  const handleSaveStateChange = (key: string, state?: SaveState) => {
+    setSaveStates((prev) => ({ ...prev, [key]: state }));
   };
 
-  const handleSave = async (room: number, next: RoomStatus) => {
-    handleSaveStateChange(room, "saving");
+  const handleSave = async (key: string, next: RoomStatus) => {
+    const { date, room } = parseDraftKey(key);
+    handleSaveStateChange(key, "saving");
 
     try {
-      await checkRoom({ roomNumber: room, body: toCheckRequest(today, next) });
-      if (latest.current.get(room) !== next) return;
+      await checkRoom({ roomNumber: room, body: toCheckRequest(date, next) });
+      if (latest.current.get(key) !== next) return;
 
-      latest.current.delete(room);
-      handleDraftChange(room, null);
-      handleSaveStateChange(room, "saved");
+      latest.current.delete(key);
+      handleDraftChange(key, null);
+      handleSaveStateChange(key, "saved");
     } catch (error) {
-      if (latest.current.get(room) === next) handleSaveStateChange(room, error as Error);
+      if (latest.current.get(key) === next) handleSaveStateChange(key, error as Error);
     }
   };
 
-  const handleSaveSchedule = (room: number, next: RoomStatus) => {
-    window.clearTimeout(timers.current.get(room));
-    latest.current.set(room, next);
-    handleSaveStateChange(room, "waiting");
+  const handleSaveSchedule = (key: string, next: RoomStatus) => {
+    window.clearTimeout(timers.current.get(key));
+    latest.current.set(key, next);
+    handleSaveStateChange(key, "waiting");
     timers.current.set(
-      room,
-      window.setTimeout(() => handleSave(room, next), AUTO_SAVE_DELAY),
+      key,
+      window.setTimeout(() => handleSave(key, next), AUTO_SAVE_DELAY),
     );
   };
 
   const handleCheckChange = (room: number, idx: number, alpha: string, checked: boolean) => {
     if (!isLoaded) return;
 
-    const key = alpha as keyof RoomStatus;
+    const student = alpha as keyof RoomStatus;
     const next = {
       ...status,
-      [key]: status[key].map((value, i) => (i === idx ? checked : value)),
+      [student]: status[student].map((value, i) => (i === idx ? checked : value)),
     };
+    const key = toDraftKey(today, room);
 
-    handleDraftChange(room, next);
-    handleSaveSchedule(room, next);
+    handleDraftChange(key, next);
+    handleSaveSchedule(key, next);
+  };
+
+  const handleRoomPass = async (key: string) => {
+    if (latest.current.has(key)) return;
+
+    const { date, room } = parseDraftKey(key);
+    handleSaveStateChange(key);
+
+    try {
+      const result = await queryClient.fetchQuery({
+        queryKey: ["roomCheck", room, date],
+        queryFn: () => getRoomCheck(room, date),
+        staleTime: 0,
+      });
+      if (result !== null || latest.current.has(key)) return;
+
+      const next = toRoomStatus(null);
+      setPassedKey(key);
+      handleDraftChange(key, next);
+      handleSaveSchedule(key, next);
+    } catch (error) {
+      if (isCancelledError(error) || latest.current.has(key)) return;
+      handleSaveStateChange(key, error as Error);
+    }
   };
 
   const handleRetry = () => {
-    if (draft) handleSaveSchedule(currentRoom, draft);
-    else refetch();
+    if (draft) {
+      handleSaveSchedule(currentKey, draft);
+      return;
+    }
+
+    handleSaveStateChange(currentKey);
+    refetch();
+  };
+
+  const handleRetryFailed = () => {
+    failedKeys.forEach((key) => {
+      if (drafts[key]) handleSaveSchedule(key, drafts[key]);
+      else handleRoomPass(key);
+    });
   };
 
   const handleRoomMove = (nextIdx: number, step: 1 | -1) => {
@@ -159,13 +215,19 @@ function HomePage() {
     document.startViewTransition(() => flushSync(move));
   };
 
-  const swipeHandlers = useHorizontalSwipe((step) => {
+  const handleRoomStep = (step: 1 | -1) => {
     const roomCount = floorRooms.length;
-    if (roomCount) handleRoomMove((roomIdx + step + roomCount) % roomCount, step);
-  });
+    if (!roomCount) return;
+
+    setPassedKey(null);
+    handleRoomPass(currentKey);
+    handleRoomMove((roomIdx + step + roomCount) % roomCount, step);
+  };
+
+  const swipeHandlers = useHorizontalSwipe(handleRoomStep);
 
   const resumeDrafts = useRef(() => {
-    Object.entries(drafts).forEach(([room, next]) => handleSaveSchedule(Number(room), next));
+    Object.entries(drafts).forEach(([key, next]) => handleSaveSchedule(key, next));
   });
 
   useEffect(() => {
@@ -201,9 +263,23 @@ function HomePage() {
           showZoneCheck={showZoneCheck}
         />
       </ScrollBox>
+      {failedRooms && (
+        <FailedStatus role="alert">
+          {failedRooms} 저장 실패
+          <RetryButton type="button" onClick={handleRetryFailed}>
+            다시 시도
+          </RetryButton>
+        </FailedStatus>
+      )}
       <SaveStatus
         role="status"
-        $tone={errorMessage ? "error" : saveState === "saved" ? "success" : "muted"}
+        $tone={
+          errorMessage
+            ? "error"
+            : saveState === "saved" || (!saveState && passedRoom)
+              ? "success"
+              : "muted"
+        }
       >
         {errorMessage ? (
           <>
@@ -214,11 +290,13 @@ function HomePage() {
           </>
         ) : saveState === "saved" ? (
           "✓ 자동 저장됐어요"
+        ) : saveState ? (
+          "저장 중..."
         ) : (
-          saveState && "저장 중..."
+          passedRoom && `✓ ${passedRoom}호는 이상 없음으로 저장됐어요`
         )}
       </SaveStatus>
-      <Navbar floor={currentFloor} setFloor={setCurrentFloor} roomIdx={roomIdx} setRoomIdx={setCurrentRoomIdx} moveRoom={handleRoomMove} floorRooms={floorRooms} isLoading={isLoadingRooms}/>
+      <Navbar floor={currentFloor} setFloor={setCurrentFloor} roomIdx={roomIdx} setRoomIdx={setCurrentRoomIdx} moveRoom={handleRoomMove} stepRoom={handleRoomStep} floorRooms={floorRooms} isLoading={isLoadingRooms}/>
     </PageBox>
   );
 }
@@ -268,6 +346,21 @@ const SaveStatus = styled.div<{ $tone: "muted" | "success" | "error" }>`
   font-weight: 700;
   color: ${({ $tone }) =>
     $tone === "success" ? "#16a34a" : $tone === "error" ? "#f84f4f" : "#8f87a3"};
+`;
+
+const FailedStatus = styled.div`
+  width: 100%;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  background: #fef2f2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f84f4f;
 `;
 
 const RetryButton = styled.button`
