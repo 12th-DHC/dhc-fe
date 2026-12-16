@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AiOutlineHome } from "react-icons/ai";
 import { IoKeyOutline } from "react-icons/io5";
 import { useNavigate } from "react-router-dom";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useAuthStore, userLogin } from "../apis/auth";
 import { getApiErrorMessage, setAuthTokens } from "../apis/baseApi";
@@ -38,6 +38,7 @@ const LoginDexTextStyle = {
 function LoginPage() {
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
+  const queryClient = useQueryClient();
 
   const [room, setRoom] = useState("");
   const [password, setPassword] = useState("");
@@ -58,6 +59,7 @@ function LoginPage() {
         return;
       }
       setAuthTokens(data.accessToken, data.refreshToken);
+      queryClient.clear();
       login();
       navigate("/home");
     },
