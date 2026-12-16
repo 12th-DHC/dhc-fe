@@ -60,6 +60,11 @@ function EmailManage() {
       return;
     }
 
+    if (checkedCount === 0) {
+      setNotice("오늘 검사한 호실이 없어 알림을 보내지 않았습니다.");
+      return;
+    }
+
     if (passedCount >= checkedCount * 2 &&
       indPassedCount >= checkedCount * 2) {
       setNotice("청소 미완료 학생이 없습니다.");
