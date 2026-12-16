@@ -90,7 +90,6 @@ function HomePage() {
   const {
     data: savedResult,
     error: loadError,
-    isSuccess: isLoaded,
     isLoading: isLoadingCheck,
     isFetching: isFetchingCheck,
     refetch,
@@ -99,6 +98,7 @@ function HomePage() {
   const students = rooms?.find((room) => room.roomNumber === currentRoom);
   const currentKey = toDraftKey(today, currentRoom);
   const draft = drafts[currentKey];
+  const isLoaded = savedResult !== undefined;
   const status = draft ?? toRoomStatus(savedResult ?? null);
   const saveState = saveStates[currentKey];
   const passedRoom =

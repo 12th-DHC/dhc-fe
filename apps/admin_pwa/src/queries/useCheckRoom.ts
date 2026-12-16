@@ -20,7 +20,8 @@ export function useCheckRoom() {
       queryClient.cancelQueries({
         queryKey: ["roomCheck", roomNumber, body.date],
       }),
-    onSuccess: (_, { roomNumber, body }) => {
+    onSuccess: async (_, { roomNumber, body }) => {
+      await queryClient.cancelQueries({ queryKey: ["roomCheck", roomNumber, body.date] });
       queryClient.setQueryData(["roomCheck", roomNumber, body.date], body);
     },
   });

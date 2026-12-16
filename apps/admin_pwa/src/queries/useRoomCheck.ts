@@ -8,5 +8,7 @@ export function useRoomCheck(roomNumber: number, date: string) {
     queryFn: () => getRoomCheck(roomNumber, date),
     enabled: roomNumber > 0,
     refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+    refetchInterval: 5000,
   });
 }
