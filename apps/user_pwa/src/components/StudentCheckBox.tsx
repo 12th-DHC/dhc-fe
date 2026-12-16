@@ -1,7 +1,8 @@
+import styled from "@emotion/styled";
+
 import { InnerBox } from "../styles/Box.style";
 import { SmallTitleText } from "../styles/Text.style";
 import CheckBox from "./CheckBox";
-import styled from "@emotion/styled";
 
 type StatusItem = {
   label: string;
@@ -19,17 +20,6 @@ const InnerBoxStyle = {
   marginBottom: "6%",
 };
 
-const ReasonText = styled.p`
-  margin: -1% 0 3% 0;
-  font-size: 12px;
-  color: #9a9a9a;
-`;
-
-const EmptyName = styled.span`
-  color: #9a9a9a;
-  font-weight: 500;
-`;
-
 function StudentCheckBox({ title, name, items }: StudentCheckBoxProps) {
   return (
     <InnerBox style={InnerBoxStyle}>
@@ -45,5 +35,16 @@ function StudentCheckBox({ title, name, items }: StudentCheckBoxProps) {
     </InnerBox>
   );
 }
+
+const ReasonText = styled.p`
+  margin: -1% 0 3% 0;
+  font-size: 12px;
+  color: #9a9a9a;
+`;
+
+const EmptyName = styled.span`
+  color: #9a9a9a;
+  font-weight: 500;
+`;
 
 export default StudentCheckBox;

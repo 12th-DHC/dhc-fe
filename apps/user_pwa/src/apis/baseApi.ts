@@ -1,9 +1,5 @@
 import axios, { AxiosError } from "axios";
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "https://dhc-stag.dsmhs.kr";
-const ACCESS_TOKEN_KEY = "dhc-accessToken";
-const REFRESH_TOKEN_KEY = "dhc-refreshToken";
-
 export type ApiErrorBody = {
   success?: boolean;
   error?: {
@@ -23,6 +19,10 @@ type ApiEnvelope<T> = {
     detail?: unknown;
   };
 };
+
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "https://dhc-stag.dsmhs.kr";
+const ACCESS_TOKEN_KEY = "dhc-accessToken";
+const REFRESH_TOKEN_KEY = "dhc-refreshToken";
 
 export const unwrapResponse = <T>(payload: T | ApiEnvelope<T>): T => {
   if (payload && typeof payload === "object" && "data" in (payload as object)) {

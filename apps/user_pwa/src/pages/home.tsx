@@ -1,19 +1,15 @@
+import { useQuery } from "@tanstack/react-query";
+import styled from "@emotion/styled";
+
+import { getCleaningSearch, getUserInfo } from "../apis/user";
+
 import Navbar from "../components/Navbar";
 import { Skeleton, SkeletonItem } from "@repo/ui";
 import StudentCheckBox from "../components/StudentCheckBox";
 import TitleBar from "../components/TitleBar";
+
 import { InnerBox, PageBox, ScrollBox } from "../styles/Box.style";
 import { SmallTitleText } from "../styles/Text.style";
-import { useQuery } from "@tanstack/react-query";
-import { getCleaningSearch, getUserInfo } from "../apis/user";
-import styled from "@emotion/styled";
-
-const MessageText = styled.p`
-  width: 80%;
-  font-size: 14px;
-  color: #7a7a7a;
-  margin: 10px 0;
-`;
 
 const formatDate = (date: Date) => {
   const year = date.getFullYear();
@@ -102,5 +98,12 @@ function HomePage() {
     </PageBox>
   );
 }
+
+const MessageText = styled.p`
+  width: 80%;
+  font-size: 14px;
+  color: #7a7a7a;
+  margin: 10px 0;
+`;
 
 export default HomePage;

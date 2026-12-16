@@ -1,5 +1,6 @@
-import { certificatedApi, unwrapResponse } from "./baseApi";
 import { isAxiosError } from "axios";
+
+import { certificatedApi, unwrapResponse } from "./baseApi";
 
 export type Area = "A" | "B";
 
@@ -22,14 +23,6 @@ type RawUserInfoResponse = {
   aEmail?: string | null;
   bEmail?: string | null;
 };
-
-const normalizeUserInfo = (raw: RawUserInfoResponse): UserInfoResponse => ({
-  roomNumber: raw.roomNumber,
-  aname: raw.aname ?? raw.aName ?? "",
-  bname: raw.bname ?? raw.bName ?? "",
-  aemail: raw.aemail ?? raw.aEmail ?? "",
-  bemail: raw.bemail ?? raw.bEmail ?? "",
-});
 
 export type CleaningSearchResponse = {
   date: string;
@@ -73,6 +66,14 @@ export type EmailRegisterRequest = {
   area: Area;
   email: string;
 };
+
+const normalizeUserInfo = (raw: RawUserInfoResponse): UserInfoResponse => ({
+  roomNumber: raw.roomNumber,
+  aname: raw.aname ?? raw.aName ?? "",
+  bname: raw.bname ?? raw.bName ?? "",
+  aemail: raw.aemail ?? raw.aEmail ?? "",
+  bemail: raw.bemail ?? raw.bEmail ?? "",
+});
 
 export const getUserInfo = async (): Promise<UserInfoResponse> => {
   const response = await certificatedApi.get<RawUserInfoResponse | { data: RawUserInfoResponse }>(

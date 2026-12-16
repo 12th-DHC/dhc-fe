@@ -1,11 +1,25 @@
-import styled from "@emotion/styled";
 import type { CSSProperties } from "react";
 import { IoCheckbox } from "react-icons/io5";
 import { RiCheckboxBlankLine } from "react-icons/ri";
+import styled from "@emotion/styled";
 
 interface CheckBoxProps {
   status: boolean;
   text: string;
+}
+
+function CheckBox({
+  status,
+  text
+}: CheckBoxProps) {
+  const color = status ? "#954ff8" : "#efedf5";
+  const icon = status ? <IoCheckbox /> : <RiCheckboxBlankLine />;
+  return (
+    <GrayOutBox $color={color} role="checkbox" aria-checked={status} aria-readonly="true">
+        {icon}
+        <p>{text}</p>
+    </GrayOutBox>
+  );
 }
 
 const GrayOutBox = styled.div<{ 
@@ -39,19 +53,5 @@ const GrayOutBox = styled.div<{
         margin: 0;
     }
 `;
-
-function CheckBox({
-  status,
-  text
-}: CheckBoxProps) {
-  const color = status ? "#954ff8" : "#efedf5";
-  const icon = status ? <IoCheckbox /> : <RiCheckboxBlankLine />;
-  return (
-    <GrayOutBox $color={color} role="checkbox" aria-checked={status} aria-readonly="true">
-        {icon}
-        <p>{text}</p>
-    </GrayOutBox>
-  );
-}
 
 export default CheckBox;

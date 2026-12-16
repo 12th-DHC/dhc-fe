@@ -8,6 +8,26 @@ interface CheckBarProps {
 
 const WARNING_OVER_VALUE = 3;
 
+function CheckBar({
+  title,
+  width,
+  value,
+}: CheckBarProps) {
+
+  const isWarning: boolean = value < WARNING_OVER_VALUE;
+
+  return (
+    <CheckBox 
+      $width={width} 
+      $backgroundColor={isWarning ? "#f6f4fa" : "#fff5f5"}
+      $borderColor={isWarning ? "#b6b6b6" : "#feb2b2"}
+    >
+      <CheckRightText>{title}</CheckRightText>
+      <CheckLeftText>{value}개 미완료</CheckLeftText>
+    </CheckBox>
+  );
+}
+
 const CheckBox = styled.div<{ 
     $width: string,
     $backgroundColor: string,
@@ -45,25 +65,5 @@ const CheckRightText = styled.p`
 
   font-weight: 600;
 `
-
-function CheckBar({
-  title,
-  width,
-  value,
-}: CheckBarProps) {
-
-  const isWarning: boolean = value < WARNING_OVER_VALUE;
-
-  return (
-    <CheckBox 
-      $width={width} 
-      $backgroundColor={isWarning ? "#f6f4fa" : "#fff5f5"}
-      $borderColor={isWarning ? "#b6b6b6" : "#feb2b2"}
-    >
-      <CheckRightText>{title}</CheckRightText>
-      <CheckLeftText>{value}개 미완료</CheckLeftText>
-    </CheckBox>
-  );
-}
 
 export default CheckBar;

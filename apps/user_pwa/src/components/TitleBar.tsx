@@ -6,6 +6,24 @@ interface TitleBarProps {
   description: string,
 }
 
+function TitleBar({
+  title,
+  description
+}: TitleBarProps) {
+  return (
+    <TitleBox>
+        <TitleInnerBox>
+            <TitleTitleText>
+                {title}
+            </TitleTitleText>
+            <TitleDescriptionText>
+                {description}
+            </TitleDescriptionText>
+        </TitleInnerBox>
+    </TitleBox>
+  );
+}
+
 const TitleBox = styled.div`
     width: 100%;
     height: 15%;
@@ -42,23 +60,5 @@ const TitleDescriptionText = styled.p`
 
     margin: 0;
 `
-
-function TitleBar({
-  title,
-  description
-}: TitleBarProps) {
-  return (
-    <TitleBox>
-        <TitleInnerBox>
-            <TitleTitleText>
-                {title}
-            </TitleTitleText>
-            <TitleDescriptionText>
-                {description}
-            </TitleDescriptionText>
-        </TitleInnerBox>
-    </TitleBox>
-  );
-}
 
 export default TitleBar;

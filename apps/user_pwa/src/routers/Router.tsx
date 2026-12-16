@@ -1,9 +1,11 @@
-import { Route, Routes } from 'react-router-dom';
-import LoginPage from '../pages/Login';
-import StatisticsPage from '../pages/Statistics';
-import HomePage from '../pages/home';
-import SettingPage from '../pages/Setting';
-import ProtectedRoute from './ProtectedRoute';
+import { Route, Routes } from "react-router-dom";
+
+import LoginPage from "../pages/Login";
+import StatisticsPage from "../pages/Statistics";
+import HomePage from "../pages/home";
+import SettingPage from "../pages/Setting";
+
+import ProtectedRoute from "./ProtectedRoute";
 
 const Router = () => {
   return (
@@ -18,4 +20,5 @@ const Router = () => {
     </Routes>
   );
 }
+
 export default Router;

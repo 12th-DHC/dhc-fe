@@ -1,5 +1,4 @@
-import type { CSSProperties, ReactElement } from "react";
-import { useState } from "react";
+import { type CSSProperties, type ReactElement, useState } from "react";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import styled from "@emotion/styled";
 
@@ -15,6 +14,50 @@ interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "
 
   value: string;
   onChange: (value: string) => void;
+}
+
+function Input({
+  title,
+  titleColor,
+  titleSize,
+  placeholder,
+  icon,
+  width,
+  isSecret,
+  value,
+  onChange,
+  marginBottom,
+  ...rest
+}: InputProps) {
+  const [isShown, setIsShown] = useState(false);
+
+  function handleShowPasswordToggle() {
+    setIsShown((prev) => !prev);  
+  }
+
+  return (
+    <InputBox width={width} $marginBottom={marginBottom}>
+      <LabelText $color={titleColor} $titleSize={titleSize}>{title}</LabelText>
+
+      <InputInnerBox>
+        {icon}
+
+        <input
+          {...rest}
+          placeholder={placeholder}
+          type={isSecret && !isShown ? "password" : rest.type}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+
+        {isSecret && (
+          <PasswordShowBtn onClick={handleShowPasswordToggle}>
+            {isShown ? <FiEyeOff /> : <FiEye />}
+          </PasswordShowBtn>
+        )}
+      </InputInnerBox>
+    </InputBox>
+  );
 }
 
 const InputBox = styled.div<{ 
@@ -86,49 +129,5 @@ const PasswordShowBtn = styled.button`
 
   cursor: pointer;
 `;
-
-function Input({
-  title,
-  titleColor,
-  titleSize,
-  placeholder,
-  icon,
-  width,
-  isSecret,
-  value,
-  onChange,
-  marginBottom,
-  ...rest
-}: InputProps) {
-  const [isShown, setIsShown] = useState(false);
-
-  function showPassword() {
-    setIsShown((prev) => !prev);  
-  }
-
-  return (
-    <InputBox width={width} $marginBottom={marginBottom}>
-      <LabelText $color={titleColor} $titleSize={titleSize}>{title}</LabelText>
-
-      <InputInnerBox>
-        {icon}
-
-        <input
-          {...rest}
-          placeholder={placeholder}
-          type={isSecret && !isShown ? "password" : rest.type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-
-        {isSecret && (
-          <PasswordShowBtn onClick={showPassword}>
-            {isShown ? <FiEyeOff /> : <FiEye />}
-          </PasswordShowBtn>
-        )}
-      </InputInnerBox>
-    </InputBox>
-  );
-}
 
 export default Input;

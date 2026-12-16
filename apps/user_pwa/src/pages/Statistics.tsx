@@ -1,24 +1,20 @@
+import { useQuery } from "@tanstack/react-query";
+import styled from "@emotion/styled";
+
+import { getWeeklyStatistics } from "../apis/user";
+
 import Navbar from "../components/Navbar";
 import { SkeletonItem } from "@repo/ui";
-import { AutoCenterdBox, PageBox, ScrollBox } from "../styles/Box.style";
 import CheckBar from "../components/CheckBar";
 import TitleBar from "../components/TitleBar";
-import { useQuery } from "@tanstack/react-query";
-import { getWeeklyStatistics } from "../apis/user";
-import styled from "@emotion/styled";
+
+import { AutoCenterdBox, PageBox, ScrollBox } from "../styles/Box.style";
 
 const CheckBoxesBoxStyle = {
   gap: "12px",
   flex: 1,
   justifyContent: "flex-start",
 };
-
-const MessageText = styled.p`
-  width: 80%;
-  font-size: 14px;
-  color: #7a7a7a;
-  margin: 10px 0;
-`;
 
 const getWeekOfMonth = (date: Date) => {
   const firstDay = new Date(date.getFullYear(), date.getMonth(), 1).getDay();
@@ -65,5 +61,12 @@ function StatisticsPage() {
     </PageBox>
   );
 }
+
+const MessageText = styled.p`
+  width: 80%;
+  font-size: 14px;
+  color: #7a7a7a;
+  margin: 10px 0;
+`;
 
 export default StatisticsPage;

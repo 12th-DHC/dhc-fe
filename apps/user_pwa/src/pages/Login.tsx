@@ -1,14 +1,21 @@
 import { useState } from "react";
-import Input from "../components/Input";
-import { AutoCenterdBox, FullCenteredBox } from "../styles/Box.style";
-import { TitleText, TitleDescriptionText, ErrorText } from "../styles/Text.style";
 import { AiOutlineHome } from "react-icons/ai";
 import { IoKeyOutline } from "react-icons/io5";
-import { Button } from "@repo/ui";
 import { useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
+
 import { useAuthStore, userLogin } from "../apis/auth";
 import { getApiErrorMessage, setAuthTokens } from "../apis/baseApi";
+
+import Input from "../components/Input";
+import { Button } from "@repo/ui";
+
+import { AutoCenterdBox, FullCenteredBox } from "../styles/Box.style";
+import {
+  TitleText,
+  TitleDescriptionText,
+  ErrorText,
+} from "../styles/Text.style";
 
 const LoginTitleBoxStyle = {
   gap: "20px",
@@ -29,11 +36,12 @@ const LoginDexTextStyle = {
 };
 
 function LoginPage() {
+  const navigate = useNavigate();
+  const login = useAuthStore((state) => state.login);
+
   const [room, setRoom] = useState("");
   const [password, setPassword] = useState("");
-  const login = useAuthStore((state) => state.login);
   const [errorMessage, setErrorMessage] = useState("");
-  const navigate = useNavigate();
 
   const loginMutation = useMutation({
     mutationFn: ({

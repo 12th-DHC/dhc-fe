@@ -1,9 +1,7 @@
-import { IoMdHome } from "react-icons/io";
+import { IoMdHome, IoIosSettings } from "react-icons/io";
 import { SlGraph } from "react-icons/sl";
-import { IoIosSettings } from "react-icons/io";
-
-import styled from "@emotion/styled";
 import { Link } from "react-router-dom";
+import styled from "@emotion/styled";
 
 interface NavbarProps {
   selected: "home" | "statistics" | "setting";
@@ -11,6 +9,39 @@ interface NavbarProps {
 
 const SelectedColor = "#7C3AED";
 const UnSelectedColor = "#9CA3AF";
+
+const NavBarItems = [
+    {
+        path: "home",
+        title: "홈",
+        icon: (<IoMdHome />)
+    },
+    {
+        path: "statistics",
+        title: "통계",
+        icon: (<SlGraph />)
+    },
+    {
+        path: "setting",
+        title: "설정",
+        icon: (<IoIosSettings />)
+    },
+];
+
+function Navbar({
+  selected,
+}: NavbarProps) {
+  return (
+    <NavbarBox>
+        {NavBarItems.map((item) => (
+            <IconBox key={item.path} to={`/${item.path}`} $selected={selected === item.path}>
+                {item.icon}
+                <p>{item.title}</p>
+            </IconBox>
+        ))}
+    </NavbarBox>
+  );
+}
 
 const NavbarBox = styled.nav`
     width: 100%;
@@ -50,38 +81,5 @@ const IconBox = styled(Link, {
         font-weight: 700;
     }
 `
-
-const NavBarItems = [
-    {
-        path: "home",
-        title: "홈",
-        icon: (<IoMdHome />)
-    },
-    {
-        path: "statistics",
-        title: "통계",
-        icon: (<SlGraph />)
-    },
-    {
-        path: "setting",
-        title: "설정",
-        icon: (<IoIosSettings />)
-    },
-];
-
-function Navbar({
-  selected,
-}: NavbarProps) {
-  return (
-    <NavbarBox>
-        {NavBarItems.map((item) => (
-            <IconBox key={item.path} to={`/${item.path}`} $selected={selected === item.path}>
-                {item.icon}
-                <p>{item.title}</p>
-            </IconBox>
-        ))}
-    </NavbarBox>
-  );
-}
 
 export default Navbar;

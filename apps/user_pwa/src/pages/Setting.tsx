@@ -1,44 +1,21 @@
-import styled from "@emotion/styled";
-import Navbar from "../components/Navbar";
-import TitleBar from "../components/TitleBar";
-import { GrayInnerBox, PageBox, ScrollBox } from "../styles/Box.style";
-import Input from "../components/Input";
 import { useEffect, useState } from "react";
 import { IoKeyOutline } from "react-icons/io5";
 import { MdOutlineEmail } from "react-icons/md";
-import { Button, Skeleton } from "@repo/ui";
 import { useNavigate } from "react-router-dom";
-import { useAuthStore } from "../apis/auth";
+import styled from "@emotion/styled";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { changePassword, getUserInfo, registerEmail } from "../apis/user";
-import { getApiErrorMessage } from "../apis/baseApi";
 import { isAxiosError } from "axios";
 
-const TitleText = styled.p`
-  font-weight: bold;
-  margin: 0;
-  font-size: 16px;
-  margin-bottom: 6%;
-`;
+import { useAuthStore } from "../apis/auth";
+import { changePassword, getUserInfo, registerEmail } from "../apis/user";
+import { getApiErrorMessage } from "../apis/baseApi";
 
-const MessageText = styled.p`
-  margin: 0 0 5% 0;
-  font-size: 13px;
-  color: #5f8f5f;
-`;
+import Navbar from "../components/Navbar";
+import TitleBar from "../components/TitleBar";
+import Input from "../components/Input";
+import { Button, Skeleton } from "@repo/ui";
 
-const ErrorText = styled.p`
-  margin: 0 0 5% 0;
-  font-size: 13px;
-  color: #e21616;
-`;
-
-const SubText = styled.p`
-  margin: -2% 0 5% 0;
-  font-size: 12px;
-  color: #8a8a8a;
-  line-height: 1.5;
-`;
+import { GrayInnerBox, PageBox, ScrollBox } from "../styles/Box.style";
 
 const SettingBoxStyle = {
   marginBottom: "7%",
@@ -64,13 +41,6 @@ function SettingPage() {
     queryKey: ["userInfo"],
     queryFn: getUserInfo,
   });
-
-  useEffect(() => {
-    if (userInfoQuery.data) {
-      setStuAEmail(userInfoQuery.data.aemail ?? "");
-      setStuBEmail(userInfoQuery.data.bemail ?? "");
-    }
-  }, [userInfoQuery.data]);
 
   const passwordMutation = useMutation({
     mutationFn: changePassword,
@@ -112,6 +82,13 @@ function SettingPage() {
       setEmailError(getApiErrorMessage(error, "이메일 저장에 실패했습니다."));
     },
   });
+
+  useEffect(() => {
+    if (userInfoQuery.data) {
+      setStuAEmail(userInfoQuery.data.aemail ?? "");
+      setStuBEmail(userInfoQuery.data.bemail ?? "");
+    }
+  }, [userInfoQuery.data]);
 
   const handleChangePasswordClick = () => {
     const roomNumber = userInfoQuery.data?.roomNumber;
@@ -254,5 +231,31 @@ function SettingPage() {
     </PageBox>
   );
 }
+
+const TitleText = styled.p`
+  font-weight: bold;
+  margin: 0;
+  font-size: 16px;
+  margin-bottom: 6%;
+`;
+
+const MessageText = styled.p`
+  margin: 0 0 5% 0;
+  font-size: 13px;
+  color: #5f8f5f;
+`;
+
+const ErrorText = styled.p`
+  margin: 0 0 5% 0;
+  font-size: 13px;
+  color: #e21616;
+`;
+
+const SubText = styled.p`
+  margin: -2% 0 5% 0;
+  font-size: 12px;
+  color: #8a8a8a;
+  line-height: 1.5;
+`;
 
 export default SettingPage;
