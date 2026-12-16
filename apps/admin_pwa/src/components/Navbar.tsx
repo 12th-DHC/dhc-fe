@@ -1,4 +1,3 @@
-import type { Dispatch, SetStateAction } from "react";
 import styled from "@emotion/styled";
 
 import { Skeleton } from "@repo/ui";
@@ -7,10 +6,9 @@ type Floors = 1 | 2 | 3 | 4 | 5;
 
 interface NavbarProps {
   floor: Floors;
-  setFloor: Dispatch<SetStateAction<Floors>>;
+  changeFloor: (floor: Floors) => void;
   floorRooms: number[];
   roomIdx: number;
-  setRoomIdx: Dispatch<SetStateAction<number>>;
   isLoading: boolean;
   moveRoom: (nextIdx: number, step: 1 | -1) => void;
   stepRoom: (step: 1 | -1) => void;
@@ -20,20 +18,14 @@ const SelectedColor = "#7C3AED";
 
 function Navbar({
   floor,
-  setFloor,
+  changeFloor,
   floorRooms,
   roomIdx,
-  setRoomIdx,
   isLoading,
   moveRoom,
   stepRoom,
 }: NavbarProps) {
   const lastIdx = floorRooms.length - 1;
-
-  const handleFloorChange = (nextFloor: Floors) => {
-    setFloor(nextFloor);
-    setRoomIdx(0);
-  };
 
   const handleFirstRoomClick = () => {
     if (roomIdx !== 0) moveRoom(0, -1);
@@ -56,35 +48,35 @@ function Navbar({
       <FloorSelectBox>
         <FloorButton
           selected={floor === 1}
-          onClick={() => handleFloorChange(1)}
+          onClick={() => changeFloor(1)}
         >
           1층
         </FloorButton>
 
         <FloorButton
           selected={floor === 2}
-          onClick={() => handleFloorChange(2)}
+          onClick={() => changeFloor(2)}
         >
           2층
         </FloorButton>
 
         <FloorButton
           selected={floor === 3}
-          onClick={() => handleFloorChange(3)}
+          onClick={() => changeFloor(3)}
         >
           3층
         </FloorButton>
 
         <FloorButton
           selected={floor === 4}
-          onClick={() => handleFloorChange(4)}
+          onClick={() => changeFloor(4)}
         >
           4층
         </FloorButton>
 
         <FloorButton
           selected={floor === 5}
-          onClick={() => handleFloorChange(5)}
+          onClick={() => changeFloor(5)}
         >
           5층
         </FloorButton>

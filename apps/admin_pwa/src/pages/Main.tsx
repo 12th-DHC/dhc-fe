@@ -84,6 +84,7 @@ function HomePage() {
     error: loadError,
     isSuccess: isLoaded,
     isLoading: isLoadingCheck,
+    isFetching: isFetchingCheck,
     refetch,
   } = useRoomCheck(currentRoom, today);
 
@@ -215,13 +216,45 @@ function HomePage() {
     document.startViewTransition(() => flushSync(move));
   };
 
+  const handleRoomLeave = () => {
+    if (!currentRoom) return;
+
+    setPassedKey(null);
+    handleRoomPass(currentKey);
+  };
+
   const handleRoomStep = (step: 1 | -1) => {
     const roomCount = floorRooms.length;
     if (!roomCount) return;
 
-    setPassedKey(null);
-    handleRoomPass(currentKey);
+    handleRoomLeave();
     handleRoomMove((roomIdx + step + roomCount) % roomCount, step);
+  };
+
+  const handleRoomJump = (nextIdx: number, step: 1 | -1) => {
+    handleRoomLeave();
+    handleRoomMove(nextIdx, step);
+  };
+
+  const handleFloorChange = (floor: Floor) => {
+    if (floor === currentFloor && roomIdx === 0) return;
+
+    handleRoomLeave();
+    setCurrentFloor(floor);
+    setCurrentRoomIdx(0);
+  };
+
+  const handleAppHide = () => {
+    const isLastRoom = roomIdx === floorRooms.length - 1;
+    const isUnrecorded = isLoaded && !isFetchingCheck && savedResult === null && !draft;
+    if (document.visibilityState !== "hidden" || !isLastRoom || !isUnrecorded) return;
+    if (latest.current.has(currentKey)) return;
+
+    const next = toRoomStatus(null);
+    latest.current.set(currentKey, next);
+    flushSync(() => handleDraftChange(currentKey, next));
+    setPassedKey(currentKey);
+    handleSave(currentKey, next);
   };
 
   const swipeHandlers = useHorizontalSwipe(handleRoomStep);
@@ -235,6 +268,11 @@ function HomePage() {
     resumeDrafts.current();
     return () => pending.forEach((timer) => window.clearTimeout(timer));
   }, []);
+
+  useEffect(() => {
+    document.addEventListener("visibilitychange", handleAppHide);
+    return () => document.removeEventListener("visibilitychange", handleAppHide);
+  });
 
   return (
     <PageBox>
@@ -296,7 +334,7 @@ function HomePage() {
           passedRoom && `✓ ${passedRoom}호는 이상 없음으로 저장됐어요`
         )}
       </SaveStatus>
-      <Navbar floor={currentFloor} setFloor={setCurrentFloor} roomIdx={roomIdx} setRoomIdx={setCurrentRoomIdx} moveRoom={handleRoomMove} stepRoom={handleRoomStep} floorRooms={floorRooms} isLoading={isLoadingRooms}/>
+      <Navbar floor={currentFloor} changeFloor={handleFloorChange} roomIdx={roomIdx} moveRoom={handleRoomJump} stepRoom={handleRoomStep} floorRooms={floorRooms} isLoading={isLoadingRooms}/>
     </PageBox>
   );
 }
