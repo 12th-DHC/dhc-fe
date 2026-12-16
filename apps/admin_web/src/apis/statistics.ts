@@ -1,9 +1,9 @@
 import { client } from "./client";
 import type {
-  MonthlyStatisticsRequest,
   Statistics,
   StatisticsResponse,
   TodayStatistics,
+  WeeklyStatisticsRequest,
 } from "../types/Statistics.types";
 
 const unwrapStatistics = <T extends Statistics>(
@@ -25,7 +25,7 @@ export const getTodayStatistics = (): Promise<TodayStatistics> =>
     .then((res) => unwrapStatistics(res.data));
 
 export const getWeeklyStatistics = (
-  params: MonthlyStatisticsRequest,
+  params: WeeklyStatisticsRequest,
 ): Promise<Statistics> =>
   client
     .post<StatisticsResponse<Statistics> | Statistics>(

@@ -19,16 +19,16 @@ import {
   ExportFeedback,
   StatGrid,
 } from "../styles/RoomGraph.style";
+import { Skeleton } from "@repo/ui";
 import StatCard from "../components/StatCard";
+import SkeletonRows from "../components/SkeletonRows";
 import PeriodModal from "../components/PeriodModal";
 import ExportConfirmModal from "../components/ExportConfirmModal";
-import type { Room } from "../types/Room.types";
+import { useRoomStatuses } from "../queries/useRoomStatuses";
 import { useExportExcel } from "../queries/useExportExcel";
 import { useWeeklyStatistics } from "../queries/useWeeklyStatistics";
 import { getErrorMessage } from "../utils/error";
 import { getWeekStartDate } from "../utils/date";
-
-const rooms: Room[] = [];
 
 function RoomGraph() {
   const [year, setYear] = useState(new Date().getFullYear());
@@ -48,9 +48,19 @@ function RoomGraph() {
   const weekStartDate = getWeekStartDate(year, month, week);
   const errorMessage = getErrorMessage(error);
 
-  const { data: statistics, error: statisticsError } =
-    useWeeklyStatistics(month);
+  const {
+    data: statistics,
+    error: statisticsError,
+    isLoading: isLoadingStatistics,
+  } = useWeeklyStatistics({ year, month, week });
   const statisticsErrorMessage = getErrorMessage(statisticsError);
+
+  const {
+    data: rooms = [],
+    error: roomsError,
+    isLoading: isLoadingRooms,
+  } = useRoomStatuses();
+  const roomsErrorMessage = getErrorMessage(roomsError);
 
   const runExport = () => {
     setIsExportModalOpen(false);
@@ -98,9 +108,27 @@ function RoomGraph() {
       </Head>
 
       <StatGrid>
-        <StatCard label="전체 인원" value={statistics?.userCount ?? "-"} />
-        <StatCard label="공통 통과" value={statistics?.passedCount ?? "-"} />
-        <StatCard label="개인 통과" value={statistics?.indPassedCount ?? "-"} />
+        <StatCard label="전체 인원" value={
+            isLoadingStatistics ? (
+              <Skeleton $width="72px" $height="28px" />
+            ) : (
+              (statistics?.userCount ?? "-")
+            )
+          } />
+        <StatCard label="공통 통과" value={
+            isLoadingStatistics ? (
+              <Skeleton $width="72px" $height="28px" />
+            ) : (
+              (statistics?.passedCount ?? "-")
+            )
+          } />
+        <StatCard label="개인 통과" value={
+            isLoadingStatistics ? (
+              <Skeleton $width="72px" $height="28px" />
+            ) : (
+              (statistics?.indPassedCount ?? "-")
+            )
+          } />
       </StatGrid>
       {statisticsErrorMessage && (
         <ExportFeedback>{statisticsErrorMessage}</ExportFeedback>
@@ -108,6 +136,9 @@ function RoomGraph() {
 
       <RoomSection>
         <SectionTitle>호실 현황</SectionTitle>
+        {roomsErrorMessage && (
+          <ExportFeedback>{roomsErrorMessage}</ExportFeedback>
+        )}
         <TableWrapper>
           <Table>
             <thead>
@@ -119,19 +150,20 @@ function RoomGraph() {
               </tr>
             </thead>
             <tbody>
-              {rooms.length === 0 && (
+              {isLoadingRooms && <SkeletonRows columns={4} />}
+              {!isLoadingRooms && rooms.length === 0 && (
                 <Tr>
                   <Td colSpan={4}>표시할 데이터가 없습니다.</Td>
                 </Tr>
               )}
               {rooms.map((r) => (
-                <Tr key={r.room}>
-                  <Td $bold>{r.room}</Td>
-                  <Td>{r.students}</Td>
+                <Tr key={r.roomNumber}>
+                  <Td $bold>{r.roomNumber}호</Td>
                   <Td>
-                    <Badge $done={r.incompleteCount === 0}>
-                      {r.incompleteCount === 0 ? "완료" : "미완료"}
-                    </Badge>
+                    {[r.aName, r.bName].filter(Boolean).join(" · ") || "-"}
+                  </Td>
+                  <Td>
+                    <Badge $status={r.status}>{r.status}</Badge>
                   </Td>
                   <Td>{r.incompleteCount}개</Td>
                 </Tr>

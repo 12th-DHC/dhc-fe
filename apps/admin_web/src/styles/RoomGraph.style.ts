@@ -60,14 +60,20 @@ export const ExportButton = styled.button`
   }
 `;
 
-export const Badge = styled.span<{ $done: boolean }>`
+const badgeColors = {
+  완료: { background: "#dcfce7", color: "#16a34a" },
+  미완료: { background: "#fef3c7", color: "#d97706" },
+  "기록 없음": { background: "#f3f4f6", color: "#6b7280" },
+};
+
+export const Badge = styled.span<{ $status: keyof typeof badgeColors }>`
   display: inline-block;
   padding: 2px 10px;
   border-radius: 25%;
   font-size: 12px;
   font-weight: 600;
-  background: ${({ $done }) => ($done ? "#dcfce7" : "#fef3c7")};
-  color: ${({ $done }) => ($done ? "#16a34a" : "#d97706")};
+  background: ${({ $status }) => badgeColors[$status].background};
+  color: ${({ $status }) => badgeColors[$status].color};
 `;
 
 export const ExportFeedback = styled.p<{ $success?: boolean }>`

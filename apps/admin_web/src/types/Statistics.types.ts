@@ -8,8 +8,10 @@ export interface TodayStatistics extends Statistics {
   checkedCount: number;
 }
 
-export interface MonthlyStatisticsRequest {
+export interface WeeklyStatisticsRequest {
+  year: number;
   month: number;
+  week: number;
 }
 
 export interface StatisticsResponse<T> {
