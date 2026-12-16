@@ -10,8 +10,10 @@ import { useCheckRoom } from "../queries/useCheckRoom";
 import { useRoomCheck } from "../queries/useRoomCheck";
 import { useRoomStudents } from "../queries/useRoomStudents";
 import { useHorizontalSwipe } from "../hooks/useHorizontalSwipe";
+import { useOnline } from "../hooks/useOnline";
 
 import { StudentCheckBox, Navbar } from "../components/index";
+import OfflineModal from "../components/OfflineModal";
 
 import { PageBox, ScrollBox } from "../styles/index";
 import { getErrorMessage } from "../utils/error";
@@ -55,6 +57,7 @@ function HomePage() {
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const isOnline = useOnline();
   const {
     data: rooms,
     error: roomsError,
@@ -286,6 +289,7 @@ function HomePage() {
 
   return (
     <PageBox>
+      {!isOnline && <OfflineModal />}
       <TopBar>
         <LogoutButton type="button" disabled={isLoggingOut} onClick={() => logout()}>
           {isLoggingOut ? "로그아웃 중..." : "로그아웃"}
