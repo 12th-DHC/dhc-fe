@@ -10,5 +10,7 @@ export function useRoomCheck(roomNumber: number, date: string) {
   return useQuery<RoomCheckResult | null, AxiosError<ApiError>>({
     queryKey: ["roomCheck", roomNumber, date],
     queryFn: () => getRoomCheck(roomNumber, date),
+    refetchOnWindowFocus: "always",
+    refetchInterval: 5000,
   });
 }

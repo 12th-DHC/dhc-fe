@@ -83,10 +83,10 @@ function CheckManage() {
   const {
     data: savedResult,
     error: loadError,
-    isSuccess: isLoaded,
     isLoading,
   } = useRoomCheck(selectedRoom, dateKey);
 
+  const isLoaded = savedResult !== undefined;
   const isToday = dateKey === toDateKey(today);
   const targetKey = `${dateKey}-${selectedRoom}`;
   const draft = drafts[targetKey];

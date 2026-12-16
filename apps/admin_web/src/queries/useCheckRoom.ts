@@ -16,7 +16,8 @@ export function useCheckRoom() {
 
   return useMutation<void, AxiosError<ApiError>, CheckRoomVariables>({
     mutationFn: ({ roomNumber, body }) => checkRoom(roomNumber, body),
-    onSuccess: (_, { roomNumber, body }) => {
+    onSuccess: async (_, { roomNumber, body }) => {
+      await queryClient.cancelQueries({ queryKey: ["roomCheck", roomNumber, body.date] });
       queryClient.setQueryData(["roomCheck", roomNumber, body.date], body);
       for (const key of [
         "todayStatistics",
