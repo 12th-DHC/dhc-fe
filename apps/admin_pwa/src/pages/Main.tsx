@@ -293,14 +293,18 @@ function HomePage() {
     return () => document.removeEventListener("visibilitychange", handleAppHide);
   });
 
-  return (
-    <PageBox>
-      {!isOnline ? (
+  const renderModal = () => {
+    if (!isOnline) {
+      return (
         <NoticeModal
           title="오프라인 상태예요"
           description="네트워크에 다시 연결되면 자동으로 닫혀요. 연결되기 전까지는 검사를 진행할 수 없어요."
         />
-      ) : hasNewFailure ? (
+      );
+    }
+
+    if (hasNewFailure) {
+      return (
         <NoticeModal
           title="저장에 실패했어요"
           description={`${unsavedRooms} 검사 결과를 저장하지 못했어요. 이 기기에 남아 있으니 다시 시도해주세요.`}
@@ -312,18 +316,44 @@ function HomePage() {
             다시 시도
           </ModalButton>
         </NoticeModal>
-      ) : (
-        networkState === "slow" && (
-          <NoticeModal
-            title="인터넷 연결이 불안정해요"
-            description="서버 응답이 늦어지고 있어요. 저장이 늦거나 실패할 수 있어요."
-          >
-            <ModalButton type="button" $primary onClick={dismissSlowNetwork}>
-              확인
-            </ModalButton>
-          </NoticeModal>
-        )
-      )}
+      );
+    }
+
+    if (networkState !== "slow") return null;
+
+    return (
+      <NoticeModal
+        title="인터넷 연결이 불안정해요"
+        description="서버 응답이 늦어지고 있어요. 저장이 늦거나 실패할 수 있어요."
+      >
+        <ModalButton type="button" $primary onClick={dismissSlowNetwork}>
+          확인
+        </ModalButton>
+      </NoticeModal>
+    );
+  };
+
+  const renderSaveStatus = () => {
+    if (errorMessage) {
+      return (
+        <>
+          {errorMessage}
+          <RetryButton type="button" onClick={handleRetry}>
+            다시 시도
+          </RetryButton>
+        </>
+      );
+    }
+
+    if (saveState) return saveState === "saved" ? "✓ 자동 저장됐어요" : "저장 중...";
+
+    return passedRoom && `✓ ${passedRoom}호는 이상 없음으로 저장됐어요`;
+  };
+
+  return (
+    <PageBox>
+      {renderModal()}
+
       <TopBar>
         <LogoutButton type="button" disabled={isLoggingOut} onClick={() => logout()}>
           {isLoggingOut ? "로그아웃 중..." : "로그아웃"}
@@ -367,22 +397,17 @@ function HomePage() {
               : "muted"
         }
       >
-        {errorMessage ? (
-          <>
-            {errorMessage}
-            <RetryButton type="button" onClick={handleRetry}>
-              다시 시도
-            </RetryButton>
-          </>
-        ) : saveState === "saved" ? (
-          "✓ 자동 저장됐어요"
-        ) : saveState ? (
-          "저장 중..."
-        ) : (
-          passedRoom && `✓ ${passedRoom}호는 이상 없음으로 저장됐어요`
-        )}
+        {renderSaveStatus()}
       </SaveStatus>
-      <Navbar floor={currentFloor} changeFloor={handleFloorChange} roomIdx={roomIdx} moveRoom={handleRoomJump} stepRoom={handleRoomStep} floorRooms={floorRooms} isLoading={isLoadingRooms}/>
+      <Navbar
+        floor={currentFloor}
+        changeFloor={handleFloorChange}
+        roomIdx={roomIdx}
+        moveRoom={handleRoomJump}
+        stepRoom={handleRoomStep}
+        floorRooms={floorRooms}
+        isLoading={isLoadingRooms}
+      />
     </PageBox>
   );
 }
