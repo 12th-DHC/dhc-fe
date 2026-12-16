@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { isCancelledError, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import styled from "@emotion/styled";
 
 import { getRoomCheck } from "../apis/check";
@@ -25,7 +25,9 @@ type Floor = 1 | 2 | 3 | 4 | 5;
 
 type SaveState = "waiting" | "saving" | "saved" | Error;
 
-type Drafts = Record<string, RoomStatus>;
+type Draft = RoomStatus & { isPass?: boolean };
+
+type Drafts = Record<string, Draft>;
 
 const ZONE_CHECK_DAYS = [2, 5];
 
@@ -79,7 +81,7 @@ function HomePage() {
   const [passedKey, setPassedKey] = useState<string | null>(null);
 
   const timers = useRef(new Map<string, number>());
-  const latest = useRef(new Map<string, RoomStatus>());
+  const latest = useRef(new Map<string, Draft>());
 
   const floorRooms = (rooms ?? [])
     .map((room) => room.roomNumber)
@@ -91,7 +93,6 @@ function HomePage() {
     data: savedResult,
     error: loadError,
     isLoading: isLoadingCheck,
-    isFetching: isFetchingCheck,
     refetch,
   } = useRoomCheck(currentRoom, today);
 
@@ -99,7 +100,7 @@ function HomePage() {
   const currentKey = toDraftKey(today, currentRoom);
   const draft = drafts[currentKey];
   const isLoaded = savedResult !== undefined;
-  const status = draft ?? toRoomStatus(savedResult ?? null);
+  const status = draft && !draft.isPass ? draft : toRoomStatus(savedResult ?? null);
   const saveState = saveStates[currentKey];
   const passedRoom =
     passedKey && saveStates[passedKey] === "saved" ? parseDraftKey(passedKey).room : null;
@@ -112,7 +113,7 @@ function HomePage() {
     (saveState instanceof Error ? saveState : null) ?? loadError ?? roomsError,
   );
 
-  const handleDraftChange = (key: string, next: RoomStatus | null) => {
+  const handleDraftChange = (key: string, next: Draft | null) => {
     setDrafts((prev) => {
       const updated = { ...prev };
 
@@ -131,11 +132,27 @@ function HomePage() {
     setSaveStates((prev) => ({ ...prev, [key]: state }));
   };
 
-  const handleSave = async (key: string, next: RoomStatus) => {
+  const handleSave = async (key: string, next: Draft) => {
     const { date, room } = parseDraftKey(key);
     handleSaveStateChange(key, "saving");
 
     try {
+      if (next.isPass) {
+        const result = await queryClient.fetchQuery({
+          queryKey: ["roomCheck", room, date],
+          queryFn: () => getRoomCheck(room, date),
+          staleTime: 0,
+        });
+        if (latest.current.get(key) !== next) return;
+
+        if (result !== null) {
+          latest.current.delete(key);
+          handleDraftChange(key, null);
+          handleSaveStateChange(key);
+          return;
+        }
+      }
+
       await checkRoom({ roomNumber: room, body: toCheckRequest(date, next) });
       if (latest.current.get(key) !== next) return;
 
@@ -147,7 +164,7 @@ function HomePage() {
     }
   };
 
-  const handleSaveSchedule = (key: string, next: RoomStatus) => {
+  const handleSaveSchedule = (key: string, next: Draft) => {
     window.clearTimeout(timers.current.get(key));
     latest.current.set(key, next);
     handleSaveStateChange(key, "waiting");
@@ -171,28 +188,15 @@ function HomePage() {
     handleSaveSchedule(key, next);
   };
 
-  const handleRoomPass = async (key: string) => {
-    if (latest.current.has(key)) return;
-
+  const handleRoomPass = (key: string) => {
     const { date, room } = parseDraftKey(key);
-    handleSaveStateChange(key);
+    const hasRecord = Boolean(queryClient.getQueryData(["roomCheck", room, date]));
+    if (latest.current.has(key) || hasRecord) return;
 
-    try {
-      const result = await queryClient.fetchQuery({
-        queryKey: ["roomCheck", room, date],
-        queryFn: () => getRoomCheck(room, date),
-        staleTime: 0,
-      });
-      if (result !== null || latest.current.has(key)) return;
-
-      const next = toRoomStatus(null);
-      setPassedKey(key);
-      handleDraftChange(key, next);
-      handleSaveSchedule(key, next);
-    } catch (error) {
-      if (isCancelledError(error) || latest.current.has(key)) return;
-      handleSaveStateChange(key, error as Error);
-    }
+    const next = { ...toRoomStatus(null), isPass: true };
+    setPassedKey(key);
+    handleDraftChange(key, next);
+    handleSaveSchedule(key, next);
   };
 
   const handleRetry = () => {
@@ -211,10 +215,7 @@ function HomePage() {
   };
 
   const handleRetryFailed = () => {
-    failedKeys.forEach((key) => {
-      if (drafts[key]) handleSaveSchedule(key, drafts[key]);
-      else handleRoomPass(key);
-    });
+    failedKeys.forEach((key) => handleSaveSchedule(key, drafts[key]));
   };
 
   const handleRoomMove = (nextIdx: number, step: 1 | -1) => {
@@ -259,15 +260,9 @@ function HomePage() {
 
   const handleAppHide = () => {
     const isLastRoom = roomIdx === floorRooms.length - 1;
-    const isUnrecorded = isLoaded && !isFetchingCheck && savedResult === null && !draft;
-    if (document.visibilityState !== "hidden" || !isLastRoom || !isUnrecorded) return;
-    if (latest.current.has(currentKey)) return;
+    if (document.visibilityState !== "hidden" || !isLastRoom || savedResult !== null) return;
 
-    const next = toRoomStatus(null);
-    latest.current.set(currentKey, next);
-    flushSync(() => handleDraftChange(currentKey, next));
-    setPassedKey(currentKey);
-    handleSave(currentKey, next);
+    flushSync(() => handleRoomPass(currentKey));
   };
 
   const swipeHandlers = useHorizontalSwipe(handleRoomStep);
