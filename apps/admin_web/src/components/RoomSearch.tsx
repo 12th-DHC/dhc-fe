@@ -1,8 +1,11 @@
 import styled from "@emotion/styled";
+import { SkeletonItem } from "@repo/ui";
 import { useState, type Dispatch, type SetStateAction } from "react";
+import { useRoomSearch } from "../queries/useRoomSearch";
+import { useRoomStatuses } from "../queries/useRoomStatuses";
+import { getErrorMessage } from "../utils/error";
 
 interface RoomSearchProps {
-  rooms: number[];
   selectedRoom: number;
   setSelectedRoom: Dispatch<SetStateAction<number>>;
 }
@@ -82,11 +85,19 @@ const NoResult = styled.li`
   list-style: none;
 `;
 
-function RoomSearch({ rooms, selectedRoom, setSelectedRoom }: RoomSearchProps) {
+function RoomSearch({ selectedRoom, setSelectedRoom }: RoomSearchProps) {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
 
-  const results = rooms.filter((room) => String(room).includes(query.trim()));
+  const prefix = query.trim();
+  const allRooms = useRoomStatuses();
+  const search = useRoomSearch(prefix);
+
+  const isLoading = prefix ? search.isLoading : allRooms.isLoading;
+  const errorMessage = getErrorMessage(prefix ? search.error : allRooms.error);
+  const results = prefix
+    ? (search.data ?? [])
+    : (allRooms.data?.map((room) => room.roomNumber) ?? []);
 
   const selectRoom = (room: number) => {
     setSelectedRoom(room);
@@ -107,8 +118,12 @@ function RoomSearch({ rooms, selectedRoom, setSelectedRoom }: RoomSearchProps) {
 
       {isOpen && (
         <ResultList>
-          {results.length === 0 ? (
-            <NoResult>검색 결과가 없어요</NoResult>
+          {isLoading ? (
+            Array.from({ length: 4 }, (_, i) => (
+              <SkeletonItem key={i} lineWidth="48px" />
+            ))
+          ) : results.length === 0 ? (
+            <NoResult>{errorMessage ?? "검색 결과가 없어요"}</NoResult>
           ) : (
             results.map((room) => (
               <ResultItem

@@ -2,10 +2,16 @@ import { useState } from "react";
 import { Title, Desc } from "../styles/PageHeader.style";
 import RoomSearch from "../components/RoomSearch";
 import CheckBox from "../components/CheckBox";
+import { SkeletonItem } from "@repo/ui";
 import { useCheckRoom } from "../queries/useCheckRoom";
+import { useRoomCheck } from "../queries/useRoomCheck";
+import { COMMON_ITEMS, IND_ITEMS } from "../constants/cleaning";
 import { getErrorMessage } from "../utils/error";
 import { toDateKey } from "../utils/date";
-import type { RoomCheckRequest } from "../types/Check.types";
+import type {
+  RoomCheckRequest,
+  RoomCheckResult,
+} from "../types/Check.types";
 import {
   DateNav,
   DateArrowButton,
@@ -19,29 +25,11 @@ import {
   GroupTitle,
 } from "../styles/CheckManage.style";
 
-const ROOM_RANGES = [
-  [102, 107],
-  [201, 206],
-  [209, 210],
-  [212, 214],
-  [301, 307],
-  [318, 327],
-  [400, 403],
-  [406, 423],
-  [501, 518],
-];
-const ROOMS = ROOM_RANGES.flatMap(([start, end]) =>
-  Array.from({ length: end - start + 1 }, (_, i) => start + i),
-);
-
-const COMMON_ITEMS: string[] = [];
-const IND_ITEMS: string[] = [];
 const ITEM_GROUPS = [
   { key: "common", title: "공통 항목", items: COMMON_ITEMS },
   { key: "ind", title: "개인 항목", items: IND_ITEMS },
 ];
 const STUDENTS = ["A", "B"];
-const HAS_ITEMS = COMMON_ITEMS.length > 0 && IND_ITEMS.length > 0;
 
 function startOfDay(date: Date) {
   const next = new Date(date);
@@ -65,18 +53,35 @@ function formatDateLabel(date: Date, isToday: boolean) {
   return isToday ? `${label} · 오늘` : label;
 }
 
+function toItemKeys(result: RoomCheckResult) {
+  const reasons = {
+    "A-common": result.aNotpassReason,
+    "A-ind": result.aIndNotpassReason,
+    "B-common": result.bNotpassReason,
+    "B-ind": result.bIndNotpassReason,
+  };
+
+  return new Set(
+    Object.entries(reasons).flatMap(([alpha, reason]) =>
+      reason
+        .split("/")
+        .filter(Boolean)
+        .map((code) => `${alpha}-${Number(code) - 1}`),
+    ),
+  );
+}
+
 function CheckManage() {
   const today = startOfDay(new Date());
 
   const [selectedDate, setSelectedDate] = useState(today);
-  const [selectedRoom, setSelectedRoom] = useState(ROOMS[0]);
-  const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
-  const [savedChecks, setSavedChecks] = useState<Record<string, string>>({});
+  const [selectedRoom, setSelectedRoom] = useState(101);
+  const [drafts, setDrafts] = useState<Record<string, Set<string>>>({});
 
   const {
     mutate: checkRoom,
     isPending,
-    data: saveData,
+    isSuccess,
     error: saveError,
     variables,
   } = useCheckRoom();
@@ -85,18 +90,23 @@ function CheckManage() {
   const isToday = dateKey === toDateKey(today);
   const targetKey = `${dateKey}-${selectedRoom}`;
 
-  const getItemKey = (alpha: string, idx: number) =>
-    `${targetKey}-${alpha}-${idx}`;
+  const {
+    data: savedResult,
+    error: loadError,
+    isSuccess: isLoaded,
+    isLoading,
+  } = useRoomCheck(selectedRoom, dateKey);
 
-  const snapshot = [...checkedItems]
-    .filter((key) => key.startsWith(`${targetKey}-`))
-    .sort()
-    .join(",");
-  const isDirty = savedChecks[targetKey] !== snapshot;
+  const draft = drafts[targetKey];
+  const checkedItems =
+    draft ?? (savedResult ? toItemKeys(savedResult) : new Set<string>());
+  const isDirty = draft !== undefined || savedResult === null;
 
   const isCurrentResult =
     variables?.roomNumber === selectedRoom && variables.body.date === dateKey;
-  const errorMessage = isCurrentResult ? getErrorMessage(saveError) : null;
+  const errorMessage = getErrorMessage(
+    (isCurrentResult ? saveError : null) ?? loadError,
+  );
 
   const changeCheck = (
     _room: number,
@@ -104,22 +114,22 @@ function CheckManage() {
     alpha: string,
     status: boolean,
   ) => {
-    setCheckedItems((prev) => {
-      const next = new Set(prev);
-      const key = getItemKey(alpha, idx);
-      if (status) {
-        next.add(key);
-      } else {
-        next.delete(key);
-      }
-      return next;
-    });
+    if (!isLoaded) return;
+
+    const next = new Set(checkedItems);
+    const key = `${alpha}-${idx}`;
+    if (status) {
+      next.add(key);
+    } else {
+      next.delete(key);
+    }
+    setDrafts((prev) => ({ ...prev, [targetKey]: next }));
   };
 
   const getNotpassReason = (alpha: string, items: string[]) =>
     items
       .flatMap((_, idx) =>
-        checkedItems.has(getItemKey(alpha, idx)) ? [idx + 1] : [],
+        checkedItems.has(`${alpha}-${idx}`) ? [idx + 1] : [],
       )
       .join("/");
 
@@ -143,12 +153,16 @@ function CheckManage() {
   };
 
   const handleSave = () => {
-    if (!isDirty || isPending || !HAS_ITEMS) return;
+    if (!isDirty || isPending || !isLoaded) return;
     checkRoom(
       { roomNumber: selectedRoom, body: buildRequest() },
       {
         onSuccess: () =>
-          setSavedChecks((prev) => ({ ...prev, [targetKey]: snapshot })),
+          setDrafts((prev) => {
+            const next = { ...prev };
+            delete next[targetKey];
+            return next;
+          }),
       },
     );
   };
@@ -180,7 +194,6 @@ function CheckManage() {
       </DateNav>
 
       <RoomSearch
-        rooms={ROOMS}
         selectedRoom={selectedRoom}
         setSelectedRoom={setSelectedRoom}
       />
@@ -192,16 +205,18 @@ function CheckManage() {
             {ITEM_GROUPS.map((group) => (
               <div key={group.key}>
                 <GroupTitle>{group.title}</GroupTitle>
-                {group.items.map((text, idx) => (
+                {isLoading &&
+                  group.items.map((text) => (
+                    <SkeletonItem key={text} />
+                  ))}
+                {!isLoading && group.items.map((text, idx) => (
                   <CheckBox
                     key={text}
                     text={text}
                     idx={idx}
                     room={selectedRoom}
                     alpha={`${student}-${group.key}`}
-                    status={checkedItems.has(
-                      getItemKey(`${student}-${group.key}`, idx),
-                    )}
+                    status={checkedItems.has(`${student}-${group.key}-${idx}`)}
                     changeCheck={changeCheck}
                   />
                 ))}
@@ -213,16 +228,16 @@ function CheckManage() {
 
       <SaveRow>
         {errorMessage && <SaveFeedback>{errorMessage}</SaveFeedback>}
-        {isCurrentResult && !isDirty && saveData && (
-          <SaveFeedback $success>{saveData.message}</SaveFeedback>
+        {isCurrentResult && !isDirty && isSuccess && (
+          <SaveFeedback $success>저장했습니다.</SaveFeedback>
         )}
         <SaveButton
           type="button"
-          $dirty={isDirty && HAS_ITEMS}
-          disabled={isPending || !HAS_ITEMS}
+          $dirty={isDirty && isLoaded}
+          disabled={isPending || !isLoaded}
           onClick={handleSave}
         >
-          {isPending ? "저장 중..." : isDirty ? "저장" : "저장됨"}
+          {isPending ? "저장 중..." : isDirty || !isLoaded ? "저장" : "저장됨"}
         </SaveButton>
       </SaveRow>
     </>

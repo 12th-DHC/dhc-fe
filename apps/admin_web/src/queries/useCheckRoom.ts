@@ -1,7 +1,7 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
 import { checkRoom } from "../apis/check";
-import type { ApiMessage } from "../types/Auth.types";
+import type { ApiError } from "../types/Auth.types";
 import type { RoomCheckRequest } from "../types/Check.types";
 
 export interface CheckRoomVariables {
@@ -10,7 +10,20 @@ export interface CheckRoomVariables {
 }
 
 export function useCheckRoom() {
-  return useMutation<ApiMessage, AxiosError<ApiMessage>, CheckRoomVariables>({
+  const queryClient = useQueryClient();
+
+  return useMutation<void, AxiosError<ApiError>, CheckRoomVariables>({
     mutationFn: ({ roomNumber, body }) => checkRoom(roomNumber, body),
+    onSuccess: (_, { roomNumber, body }) => {
+      queryClient.setQueryData(["roomCheck", roomNumber, body.date], body);
+      for (const key of [
+        "todayStatistics",
+        "weeklyStatistics",
+        "roomStatuses",
+        "incompleteRooms",
+      ]) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
+    },
   });
 }

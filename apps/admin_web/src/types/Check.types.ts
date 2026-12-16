@@ -9,3 +9,11 @@ export interface RoomCheckRequest {
   bIndPassed: boolean;
   bIndNotpassReason: string;
 }
+
+export type RoomCheckResult = Pick<
+  RoomCheckRequest,
+  | "aNotpassReason"
+  | "aIndNotpassReason"
+  | "bNotpassReason"
+  | "bIndNotpassReason"
+>;
