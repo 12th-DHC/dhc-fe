@@ -22,7 +22,7 @@ import {
   Td,
 } from "../styles/SectionTable.style";
 import { getErrorMessage } from "../utils/error";
-import { getWeekStartDate } from "../utils/date";
+import { getWeekOfMonth, getWeekStartDate } from "../utils/date";
 
 const badgeColors = {
   완료: { background: "#dcfce7", color: "#16a34a" },
@@ -46,7 +46,7 @@ function RoomGraph() {
 
   const [year, setYear] = useState(new Date().getFullYear());
   const [month, setMonth] = useState(new Date().getMonth() + 1);
-  const [week, setWeek] = useState(1);
+  const [week, setWeek] = useState(() => getWeekOfMonth(new Date()));
   const [isPeriodModalOpen, setIsPeriodModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
