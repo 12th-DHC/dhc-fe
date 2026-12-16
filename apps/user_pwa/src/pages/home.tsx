@@ -50,6 +50,7 @@ function HomePage() {
   const cleaningQuery = useQuery({
     queryKey: ["cleaningSearch", today],
     queryFn: () => getCleaningSearch(today),
+    refetchInterval: 10_000,
   });
 
   const userInfo = userInfoQuery.data;
