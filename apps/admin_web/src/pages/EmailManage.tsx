@@ -1,7 +1,8 @@
 import { Title, Desc } from "../styles/PageHeader.style";
 import { useState } from "react";
-import type { RoomEmail } from "../types/RoomEmail.types";
+import { useRoomEmails } from "../queries/useRoomEmails";
 import RoomEmailCard from "../components/RoomEmailCard";
+import RoomEmailSkeleton from "../components/RoomEmailSkeleton";
 import { useSendAlarm } from "../queries/useSendAlarm";
 import { useTodayStatistics } from "../queries/useTodayStatistics";
 import { getErrorMessage } from "../utils/error";
@@ -19,14 +20,25 @@ import {
 } from "../styles/EmailManage.style";
 import { SectionTitle } from "../styles/SectionTable.style";
 
-const roomEmails: RoomEmail[] = [];
-
 function EmailManage() {
-  const { mutate: sendAlarm, isPending, data, error, reset } = useSendAlarm();
+  const {
+    mutate: sendAlarm,
+    isPending,
+    isSuccess,
+    error,
+    reset,
+  } = useSendAlarm();
   const { refetch: fetchStatistics, isFetching } = useTodayStatistics();
   const [notice, setNotice] = useState<string | null>(null);
   const [checkError, setCheckError] = useState<Error | null>(null);
   const errorMessage = getErrorMessage(checkError ?? error);
+
+  const {
+    data: roomEmails,
+    isLoading: isLoadingEmails,
+    error: emailsError,
+  } = useRoomEmails();
+  const emailsErrorMessage = getErrorMessage(emailsError);
 
   const handleSendClick = async () => {
     setNotice(null);
@@ -54,7 +66,8 @@ function EmailManage() {
       return;
     }
 
-    if (passedCount >= checkedCount && indPassedCount >= checkedCount) {
+    if (passedCount >= checkedCount * 2 &&
+      indPassedCount >= checkedCount * 2) {
       setNotice("청소 미완료 학생이 없습니다.");
       return;
     }
@@ -79,7 +92,9 @@ function EmailManage() {
           <CardTitle>청소 미완료 알림 전송</CardTitle>
           <CardDesc>불합격 호실 담당 학생에게 이메일 알림을 보냅니다</CardDesc>
           {errorMessage && <SendFeedback>{errorMessage}</SendFeedback>}
-          {data && <SendFeedback $success>{data.message}</SendFeedback>}
+          {isSuccess && (
+            <SendFeedback $success>알림 전송을 요청했습니다.</SendFeedback>
+          )}
           {notice && <SendFeedback $success>{notice}</SendFeedback>}
         </CardInfo>
         <SendButton
@@ -93,8 +108,17 @@ function EmailManage() {
 
       <EmailRegister>
         <SectionTitle>호실별 등록 이메일</SectionTitle>
-        {roomEmails.length === 0 && <CardDesc>등록된 이메일이 없습니다.</CardDesc>}
-        {roomEmails.map((r) => (
+        {emailsErrorMessage && (
+          <SendFeedback>{emailsErrorMessage}</SendFeedback>
+        )}
+        {isLoadingEmails &&
+          Array.from({ length: 3 }, (_, i) => (
+            <RoomEmailSkeleton key={i} />
+          ))}
+        {!isLoadingEmails && !emailsError && roomEmails.length === 0 && (
+          <CardDesc>등록된 이메일이 없습니다.</CardDesc>
+        )}
+        {!isLoadingEmails && roomEmails.map((r) => (
           <RoomEmailCard key={r.room} data={r} />
         ))}
       </EmailRegister>
