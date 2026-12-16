@@ -1,7 +1,9 @@
 import Navbar from "../components/Navbar";
+import { Skeleton, SkeletonItem } from "@repo/ui";
 import StudentCheckBox from "../components/StudentCheckBox";
 import TitleBar from "../components/TitleBar";
-import { PageBox, ScrollBox } from "../styles/Box.style";
+import { InnerBox, PageBox, ScrollBox } from "../styles/Box.style";
+import { SmallTitleText } from "../styles/Text.style";
 import { useQuery } from "@tanstack/react-query";
 import { getCleaningSearch, getUserInfo } from "../apis/user";
 import styled from "@emotion/styled";
@@ -28,6 +30,19 @@ const CLEANING_ITEMS = [
   "바닥정리 및 신발정리",
 ];
 
+const toItems = (reason?: string | null, indPassed?: boolean | null) => {
+  const failedCodes = reason?.split("/") ?? [];
+  const isChecked = reason !== undefined;
+
+  return [
+    ...CLEANING_ITEMS.map((label, index) => ({
+      label,
+      passed: isChecked && !failedCodes.includes(String(index + 1)),
+    })),
+    { label: "개인구역 청소", passed: indPassed === true },
+  ];
+};
+
 function HomePage() {
   const today = formatDate(new Date());
 
@@ -46,29 +61,35 @@ function HomePage() {
   const isLoading = userInfoQuery.isLoading || cleaningQuery.isLoading;
   const infoError = userInfoQuery.error;
 
-  const aPassed = cleaning?.aindPassed ?? false;
-  const bPassed = cleaning?.bindPassed ?? false;
-
-  const aItems = CLEANING_ITEMS.map((label, index) => ({
-    label,
-    passed: aPassed,
-    reason: !aPassed && index === 0 ? cleaning?.aindNotpassReason : undefined,
-  }));
-
-  const bItems = CLEANING_ITEMS.map((label, index) => ({
-    label,
-    passed: bPassed,
-    reason: !bPassed && index === 0 ? cleaning?.bindNotpassReason : undefined,
-  }));
+  const aItems = toItems(cleaning?.anotpassReason, cleaning?.aindPassed);
+  const bItems = toItems(cleaning?.bnotpassReason, cleaning?.bindPassed);
 
   return (
     <PageBox>
       <ScrollBox>
         <TitleBar
-          title={userInfo ? `${userInfo.roomNumber}호` : "내 호실"}
+          title={
+            userInfoQuery.isLoading ? (
+              <Skeleton $width="90px" $height="28px" />
+            ) : userInfo ? (
+              `${userInfo.roomNumber}호`
+            ) : (
+              "내 호실"
+            )
+          }
           description={"오늘의 청소 점검 현황을 확인하세요."}
         />
-        {isLoading && <MessageText>불러오는 중...</MessageText>}
+        {isLoading &&
+          ["A", "B"].map((student) => (
+            <InnerBox key={student} style={{ marginBottom: "6%" }}>
+              <SmallTitleText>
+                {student} 학생 · <Skeleton $width="56px" />
+              </SmallTitleText>
+              {[...CLEANING_ITEMS, "개인구역 청소"].map((label) => (
+                <SkeletonItem key={label} />
+              ))}
+            </InnerBox>
+          ))}
         {infoError && <MessageText>사용자 정보를 불러오지 못했습니다.</MessageText>}
         {!isLoading && !infoError && (
           <StudentCheckBox title="A 학생" name={userInfo?.aname ?? ""} items={aItems} />

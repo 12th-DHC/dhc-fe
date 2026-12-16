@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import styled from "@emotion/styled";
 
 interface TitleBarProps {
-  title: string,
+  title: ReactNode,
   description: string,
 }
 
