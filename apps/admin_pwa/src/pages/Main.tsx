@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,13 +13,14 @@ import { useHorizontalSwipe } from "../hooks/useHorizontalSwipe";
 import { useOnline } from "../hooks/useOnline";
 
 import { StudentCheckBox, Navbar } from "../components/index";
-import OfflineModal from "../components/OfflineModal";
+import NoticeModal, { ModalButton } from "../components/NoticeModal";
 
 import { PageBox, ScrollBox } from "../styles/index";
 import { getErrorMessage } from "../utils/error";
 import { toCheckRequest, toRoomStatus, type RoomStatus } from "../utils/check";
 import { toDateKey } from "../utils/date";
 import { clearTokens } from "../utils/auth";
+import { dismissSlowNetwork, getNetworkState, subscribeNetwork } from "../utils/network";
 
 type Floor = 1 | 2 | 3 | 4 | 5;
 
@@ -60,6 +61,7 @@ function HomePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isOnline = useOnline();
+  const networkState = useSyncExternalStore(subscribeNetwork, getNetworkState);
   const {
     data: rooms,
     error: roomsError,
@@ -79,6 +81,7 @@ function HomePage() {
   const [drafts, setDrafts] = useState(loadDrafts);
   const [saveStates, setSaveStates] = useState<Record<string, SaveState | undefined>>({});
   const [passedKey, setPassedKey] = useState<string | null>(null);
+  const [checkedErrors, setCheckedErrors] = useState<Error[]>([]);
 
   const timers = useRef(new Map<string, number>());
   const latest = useRef(new Map<string, Draft>());
@@ -108,6 +111,10 @@ function HomePage() {
     (key) => key !== currentKey && saveStates[key] instanceof Error,
   );
   const failedRooms = failedKeys.map((key) => `${parseDraftKey(key).room}호`).join(", ");
+  const unsavedKeys = Object.keys(drafts).filter((key) => saveStates[key] instanceof Error);
+  const unsavedErrors = unsavedKeys.map((key) => saveStates[key] as Error);
+  const unsavedRooms = unsavedKeys.map((key) => `${parseDraftKey(key).room}호`).join(", ");
+  const hasNewFailure = unsavedErrors.some((error) => !checkedErrors.includes(error));
   const showZoneCheck = ZONE_CHECK_DAYS.includes(new Date().getDay());
   const errorMessage = getErrorMessage(
     (saveState instanceof Error ? saveState : null) ?? loadError ?? roomsError,
@@ -218,6 +225,10 @@ function HomePage() {
     failedKeys.forEach((key) => handleSaveSchedule(key, drafts[key]));
   };
 
+  const handleRetryUnsaved = () => {
+    unsavedKeys.forEach((key) => handleSaveSchedule(key, drafts[key]));
+  };
+
   const handleRoomMove = (nextIdx: number, step: 1 | -1) => {
     const move = () => setCurrentRoomIdx(nextIdx);
 
@@ -284,7 +295,35 @@ function HomePage() {
 
   return (
     <PageBox>
-      {!isOnline && <OfflineModal />}
+      {!isOnline ? (
+        <NoticeModal
+          title="오프라인 상태예요"
+          description="네트워크에 다시 연결되면 자동으로 닫혀요. 연결되기 전까지는 검사를 진행할 수 없어요."
+        />
+      ) : hasNewFailure ? (
+        <NoticeModal
+          title="저장에 실패했어요"
+          description={`${unsavedRooms} 검사 결과를 저장하지 못했어요. 이 기기에 남아 있으니 다시 시도해주세요.`}
+        >
+          <ModalButton type="button" onClick={() => setCheckedErrors(unsavedErrors)}>
+            닫기
+          </ModalButton>
+          <ModalButton type="button" $primary onClick={handleRetryUnsaved}>
+            다시 시도
+          </ModalButton>
+        </NoticeModal>
+      ) : (
+        networkState === "slow" && (
+          <NoticeModal
+            title="인터넷 연결이 불안정해요"
+            description="서버 응답이 늦어지고 있어요. 저장이 늦거나 실패할 수 있어요."
+          >
+            <ModalButton type="button" $primary onClick={dismissSlowNetwork}>
+              확인
+            </ModalButton>
+          </NoticeModal>
+        )
+      )}
       <TopBar>
         <LogoutButton type="button" disabled={isLoggingOut} onClick={() => logout()}>
           {isLoggingOut ? "로그아웃 중..." : "로그아웃"}

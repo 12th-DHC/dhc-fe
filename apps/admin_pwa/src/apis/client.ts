@@ -1,5 +1,7 @@
 import axios from "axios";
 
+import { watchNetwork } from "../utils/network";
+
 export const ACCESS_TOKEN_KEY = "accessToken";
 export const REFRESH_TOKEN_KEY = "refreshToken";
 
@@ -13,6 +15,8 @@ export const rawClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 10_000,
 });
+
+watchNetwork(client);
 
 client.interceptors.request.use((config) => {
   const token = localStorage.getItem(ACCESS_TOKEN_KEY);
