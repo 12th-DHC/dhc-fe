@@ -14,6 +14,12 @@ import { getErrorMessage } from "../utils/error";
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
 
+const DEADLINE_KEY = "cleaningDeadline";
+
+function loadDeadline(): { hour: number; minute: number } {
+  return JSON.parse(localStorage.getItem(DEADLINE_KEY) ?? '{"hour":0,"minute":0}');
+}
+
 function hourLabel(hour: number) {
   if (hour === 0) return "밤 12시";
   if (hour < 6) return `새벽 ${hour}시`;
@@ -29,8 +35,7 @@ function formatDeadline(hour: number, minute: number) {
 }
 
 function Setting() {
-  const [hour, setHour] = useState(0);
-  const [minute, setMinute] = useState(0);
+  const [deadline, setDeadline] = useState(loadDeadline);
   const [isOpen, setIsOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -63,6 +68,13 @@ function Setting() {
   const apiErrorMessage = getErrorMessage(changePasswordError);
   const feedback = formError ?? apiErrorMessage;
   const resetErrorMessage = getErrorMessage(resetError);
+  const { hour, minute } = deadline;
+
+  const handleDeadlineChange = (changed: Partial<typeof deadline>) => {
+    const next = { ...deadline, ...changed };
+    localStorage.setItem(DEADLINE_KEY, JSON.stringify(next));
+    setDeadline(next);
+  };
 
   const handleResetClick = () => {
     resetResetLogState();
@@ -126,7 +138,10 @@ function Setting() {
         <SettingCard>
           <CardInfo>
             <CardTitle>청소 체크 마감 시간</CardTitle>
-            <CardDesc>매일 체크가 마감되고 초기화되는 기준 시간</CardDesc>
+            <CardDesc>
+              매일 체크가 마감되고 초기화되는 기준 시간 (지금은 이 브라우저에만
+              저장되고 실제 마감에는 반영되지 않아요)
+            </CardDesc>
           </CardInfo>
 
           <TimeEditWrapper ref={wrapperRef}>
@@ -139,7 +154,7 @@ function Setting() {
                 <TimeSelectRow>
                   <Dropdown
                     value={hour}
-                    onChange={setHour}
+                    onChange={(value) => handleDeadlineChange({ hour: value })}
                     options={HOURS.map((h) => ({
                       value: h,
                       label: `${h}시`,
@@ -147,7 +162,7 @@ function Setting() {
                   />
                   <Dropdown
                     value={minute}
-                    onChange={setMinute}
+                    onChange={(value) => handleDeadlineChange({ minute: value })}
                     options={MINUTES.map((m) => ({
                       value: m,
                       label: `${String(m).padStart(2, "0")}분`,
