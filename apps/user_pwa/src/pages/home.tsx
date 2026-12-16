@@ -87,10 +87,16 @@ function HomePage() {
             </InnerBox>
           ))}
         {infoError && <MessageText>사용자 정보를 불러오지 못했습니다.</MessageText>}
-        {!isLoading && !infoError && (
+        {!isLoading && !infoError && cleaningQuery.isError && !cleaning && (
+          <MessageText>점검 결과를 불러오지 못했습니다.</MessageText>
+        )}
+        {!isLoading && !infoError && cleaning === null && (
+          <MessageText>아직 오늘 점검 전이에요.</MessageText>
+        )}
+        {!isLoading && !infoError && cleaning && (
           <StudentCheckBox title="A 학생" name={userInfo?.aname ?? ""} items={aItems} />
         )}
-        {!isLoading && !infoError && (
+        {!isLoading && !infoError && cleaning && (
           <StudentCheckBox title="B 학생" name={userInfo?.bname ?? ""} items={bItems} />
         )}
       </ScrollBox>
