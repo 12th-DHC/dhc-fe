@@ -150,6 +150,8 @@ function CheckManage() {
       {
         onSuccess: () =>
           setDrafts((prev) => {
+            if (prev[targetKey] !== draft) return prev;
+
             const next = { ...prev };
             delete next[targetKey];
             return next;
