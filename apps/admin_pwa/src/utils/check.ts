@@ -1,4 +1,4 @@
-import { CLEANING_ITEMS, COMMON_ITEMS } from "../constants/cleaning";
+import { CLEANING_ITEMS, COMMON_ITEMS, IND_ONLY_REASON } from "../constants/cleaning";
 import type { RoomCheckResult } from "../types/Check.types";
 
 export type StatusList = boolean[];
@@ -43,12 +43,12 @@ export function toCheckRequest(date: string, { A, B }: RoomStatus) {
 
   return {
     date,
-    aPassed: a === "",
-    aNotpassReason: a,
+    aPassed: a === "" && aInd === "",
+    aNotpassReason: a || (aInd && IND_ONLY_REASON),
     aIndPassed: aInd === "",
     aIndNotpassReason: aInd,
-    bPassed: b === "",
-    bNotpassReason: b,
+    bPassed: b === "" && bInd === "",
+    bNotpassReason: b || (bInd && IND_ONLY_REASON),
     bIndPassed: bInd === "",
     bIndNotpassReason: bInd,
   };

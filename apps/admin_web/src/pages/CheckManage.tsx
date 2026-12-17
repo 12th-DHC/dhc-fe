@@ -9,7 +9,7 @@ import CheckBox from "../components/CheckBox";
 import { SkeletonItem, mainColor } from "@repo/ui";
 
 import { Title, Desc } from "../styles/PageHeader.style";
-import { COMMON_ITEMS, IND_ITEMS } from "../constants/cleaning";
+import { COMMON_ITEMS, IND_ITEMS, IND_ONLY_REASON } from "../constants/cleaning";
 import { getErrorMessage } from "../utils/error";
 import { toDateKey } from "../utils/date";
 import type { RoomCheckRequest, RoomCheckResult } from "../types/Check.types";
@@ -132,12 +132,12 @@ function CheckManage() {
 
     return {
       date: dateKey,
-      aPassed: a === "",
-      aNotpassReason: a,
+      aPassed: a === "" && aInd === "",
+      aNotpassReason: a || (aInd && IND_ONLY_REASON),
       aIndPassed: aInd === "",
       aIndNotpassReason: aInd,
-      bPassed: b === "",
-      bNotpassReason: b,
+      bPassed: b === "" && bInd === "",
+      bNotpassReason: b || (bInd && IND_ONLY_REASON),
       bIndPassed: bInd === "",
       bIndNotpassReason: bInd,
     };

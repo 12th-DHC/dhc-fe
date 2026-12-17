@@ -7,3 +7,4 @@ export const COMMON_ITEMS = [
 ];
 
 export const IND_ITEMS = ["개인구역 청소"];
+export const IND_ONLY_REASON = "개인구역 청소";
