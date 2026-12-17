@@ -23,6 +23,8 @@ const ITEM_GROUPS = [
 
 const STUDENTS = ["A", "B"];
 
+const ZONE_CHECK_DAYS = [2, 5];
+
 function startOfDay(date: Date) {
   const next = new Date(date);
   next.setHours(0, 0, 0, 0);
@@ -88,6 +90,8 @@ function CheckManage() {
 
   const isLoaded = savedResult !== undefined;
   const isToday = dateKey === toDateKey(today);
+  const showZoneCheck = ZONE_CHECK_DAYS.includes(selectedDate.getDay());
+  const itemGroups = ITEM_GROUPS.filter((group) => group.key !== "ind" || showZoneCheck);
   const targetKey = `${dateKey}-${selectedRoom}`;
   const draft = drafts[targetKey];
   const checkedItems =
@@ -195,7 +199,7 @@ function CheckManage() {
         {STUDENTS.map((student) => (
           <StudentColumn key={student}>
             <StudentColumnTitle>{student} 학생 담당</StudentColumnTitle>
-            {ITEM_GROUPS.map((group) => (
+            {itemGroups.map((group) => (
               <div key={group.key}>
                 <GroupTitle>{group.title}</GroupTitle>
                 {isLoading &&

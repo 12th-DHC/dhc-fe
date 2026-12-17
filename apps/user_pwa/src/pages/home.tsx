@@ -25,18 +25,21 @@ const CLEANING_ITEMS = [
   "바닥정리 및 신발정리",
 ];
 
+const ZONE_CHECK_DAYS = [2, 5];
+
 const parseNotPassedItems = (reason?: string | null) =>
   new Set((reason ?? "").split(/[^0-9]+/).map(Number));
 
 const toItems = (reason?: string | null, indReason?: string | null) => {
   const notPassed = parseNotPassedItems(reason);
+  const showZoneCheck = ZONE_CHECK_DAYS.includes(new Date().getDay());
 
   return [
     ...CLEANING_ITEMS.map((label, index) => ({
       label,
       passed: notPassed.has(index + 1),
     })),
-    { label: "개인구역 청소", passed: Boolean(indReason?.trim()) },
+    ...(showZoneCheck ? [{ label: "개인구역 청소", passed: Boolean(indReason?.trim()) }] : []),
   ];
 };
 
