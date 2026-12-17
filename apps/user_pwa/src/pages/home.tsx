@@ -25,28 +25,18 @@ const CLEANING_ITEMS = [
   "바닥정리 및 신발정리",
 ];
 
-const IND_ONLY_REASON = "개인구역 청소";
+const parseNotPassedItems = (reason?: string | null) =>
+  new Set((reason ?? "").split(/[^0-9]+/).map(Number));
 
-const parseNotPassedItems = (reason?: string | null) => {
-  if (!reason) return null;
-  const nums = reason
-    .split(/[^0-9]+/)
-    .map((value) => Number(value.trim()))
-    .filter((value) => Number.isInteger(value) && value >= 1 && value <= CLEANING_ITEMS.length);
-  if (nums.length === 0) return null;
-  return new Set(nums);
-};
-
-const toItems = (reason?: string | null, passed?: boolean, indPassed?: boolean) => {
+const toItems = (reason?: string | null, indReason?: string | null) => {
   const notPassed = parseNotPassedItems(reason);
-  const isUnknownFail = passed === false && reason !== IND_ONLY_REASON;
 
   return [
     ...CLEANING_ITEMS.map((label, index) => ({
       label,
-      passed: notPassed ? notPassed.has(index + 1) : isUnknownFail,
+      passed: notPassed.has(index + 1),
     })),
-    { label: IND_ONLY_REASON, passed: indPassed === false },
+    { label: "개인구역 청소", passed: Boolean(indReason?.trim()) },
   ];
 };
 
@@ -69,8 +59,8 @@ function HomePage() {
   const isLoading = userInfoQuery.isLoading || cleaningQuery.isLoading;
   const infoError = userInfoQuery.error;
 
-  const aItems = toItems(cleaning?.anotpassReason, cleaning?.apassed, cleaning?.aindPassed);
-  const bItems = toItems(cleaning?.bnotpassReason, cleaning?.bpassed, cleaning?.bindPassed);
+  const aItems = toItems(cleaning?.anotpassReason, cleaning?.aindNotpassReason);
+  const bItems = toItems(cleaning?.bnotpassReason, cleaning?.bindNotpassReason);
 
   return (
     <PageBox>

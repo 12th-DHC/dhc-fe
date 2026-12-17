@@ -14,7 +14,7 @@ function toStatusList(common: string, ind: string): StatusList {
   return CLEANING_ITEMS.map((_, i) =>
     i < COMMON_ITEMS.length
       ? commonCodes.includes(String(i + 1))
-      : ind !== "",
+      : ind.trim() !== "",
   );
 }
 
