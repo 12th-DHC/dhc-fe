@@ -124,8 +124,13 @@ function SettingPage() {
     setStuBName(userInfoQuery.data?.bname ?? "");
   }, [userInfoQuery.data?.aname, userInfoQuery.data?.bname]);
 
+  const roomNumber = userInfoQuery.data?.roomNumber;
+  const aRegistered = userInfoQuery.data?.aemail?.trim();
+  const bRegistered = userInfoQuery.data?.bemail?.trim();
+  const aName = userInfoQuery.data?.aname?.trim();
+  const bName = userInfoQuery.data?.bname?.trim();
+
   const handleChangePasswordClick = () => {
-    const roomNumber = userInfoQuery.data?.roomNumber;
     if (!roomNumber) {
       setPasswordError("사용자 정보를 불러오지 못했습니다. 다시 로그인 후 시도해주세요.");
       return;
@@ -155,11 +160,10 @@ function SettingPage() {
     nameMutation.mutate();
   };
 
-  const roomNumber = userInfoQuery.data?.roomNumber;
-  const aRegistered = userInfoQuery.data?.aemail?.trim();
-  const bRegistered = userInfoQuery.data?.bemail?.trim();
-  const aName = userInfoQuery.data?.aname?.trim();
-  const bName = userInfoQuery.data?.bname?.trim();
+  const handleLogoutClick = async () => {
+    await logout();
+    navigate("/login");
+  };
 
   return (
     <PageBox>
@@ -299,14 +303,11 @@ function SettingPage() {
             {emailMutation.isPending ? "저장 중..." : "이메일 저장하기"}
           </Button>
         </GrayInnerBox>
-        <GrayInnerBox style={{ marginBottom: "7%" }}>
+        <GrayInnerBox style={SettingBoxStyle}>
           <Button
             $width="100%"
             $fontSize="15px"
-            onClick={async () => {
-              await logout();
-              navigate("/login");
-            }}
+            onClick={handleLogoutClick}
             style={{ backgroundColor: "#ff4444" }}
           >
             로그아웃
