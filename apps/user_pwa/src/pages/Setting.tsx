@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { IoKeyOutline } from "react-icons/io5";
+import { IoKeyOutline, IoPersonOutline } from "react-icons/io5";
 import { MdOutlineEmail } from "react-icons/md";
 import { useNavigate } from "react-router-dom";
 import styled from "@emotion/styled";
@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 
 import { useAuthStore } from "../apis/auth";
-import { changePassword, getUserInfo, registerEmail } from "../apis/user";
+import { changePassword, getUserInfo, registerEmail, registerName } from "../apis/user";
 import { getApiErrorMessage } from "../apis/baseApi";
 
 import Navbar from "../components/Navbar";
@@ -32,10 +32,14 @@ function SettingPage() {
   const [newPassword, setNewPassword] = useState("");
   const [stuAEmail, setStuAEmail] = useState("");
   const [stuBEmail, setStuBEmail] = useState("");
+  const [stuAName, setStuAName] = useState("");
+  const [stuBName, setStuBName] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
+  const [nameMessage, setNameMessage] = useState("");
   const [emailMessage, setEmailMessage] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [emailError, setEmailError] = useState("");
+  const [nameError, setNameError] = useState("");
 
   const userInfoQuery = useQuery({
     queryKey: ["userInfo"],
@@ -83,12 +87,42 @@ function SettingPage() {
     },
   });
 
+  const nameMutation = useMutation({
+    mutationFn: async () => {
+      const aname = stuAName.trim();
+      const bname = stuBName.trim();
+      const requests: Promise<string>[] = [];
+      if (aname) requests.push(registerName({ area: "A", name: aname }));
+      if (bname) requests.push(registerName({ area: "B", name: bname }));
+      if (requests.length === 0) {
+        throw new Error("등록할 이름을 입력해주세요.");
+      }
+      await Promise.all(requests);
+    },
+    onSuccess: async () => {
+      setNameError("");
+      setNameMessage("이름이 저장되었습니다.");
+      await queryClient.invalidateQueries({ queryKey: ["userInfo"] });
+    },
+    onError: (error: unknown) => {
+      setNameMessage("");
+      if (error instanceof Error && !isAxiosError(error)) {
+        setNameError(error.message);
+        return;
+      }
+      setNameError(getApiErrorMessage(error, "이름 저장에 실패했습니다."));
+    },
+  });
+
   useEffect(() => {
-    if (userInfoQuery.data) {
-      setStuAEmail(userInfoQuery.data.aemail ?? "");
-      setStuBEmail(userInfoQuery.data.bemail ?? "");
-    }
-  }, [userInfoQuery.data]);
+    setStuAEmail(userInfoQuery.data?.aemail ?? "");
+    setStuBEmail(userInfoQuery.data?.bemail ?? "");
+  }, [userInfoQuery.data?.aemail, userInfoQuery.data?.bemail]);
+
+  useEffect(() => {
+    setStuAName(userInfoQuery.data?.aname ?? "");
+    setStuBName(userInfoQuery.data?.bname ?? "");
+  }, [userInfoQuery.data?.aname, userInfoQuery.data?.bname]);
 
   const handleChangePasswordClick = () => {
     const roomNumber = userInfoQuery.data?.roomNumber;
@@ -115,14 +149,22 @@ function SettingPage() {
     emailMutation.mutate();
   };
 
+  const handleChangeNameClick = () => {
+    setNameMessage("");
+    setNameError("");
+    nameMutation.mutate();
+  };
+
   const roomNumber = userInfoQuery.data?.roomNumber;
   const aRegistered = userInfoQuery.data?.aemail?.trim();
   const bRegistered = userInfoQuery.data?.bemail?.trim();
+  const aName = userInfoQuery.data?.aname?.trim();
+  const bName = userInfoQuery.data?.bname?.trim();
 
   return (
     <PageBox>
       <ScrollBox>
-        <TitleBar title={"설정"} description={"이메일, 호실 비밀번호를 설정하세요."} />
+        <TitleBar title={"설정"} description={"이름, 이메일, 호실 비밀번호를 설정하세요."} />
         <GrayInnerBox style={SettingBoxStyle}>
           <TitleText>비밀번호 변경</TitleText>
           <SubText>
@@ -167,6 +209,50 @@ function SettingPage() {
             disabled={passwordMutation.isPending}
           >
             {passwordMutation.isPending ? "변경 중..." : "비밀번호 변경하기"}
+          </Button>
+        </GrayInnerBox>
+        <GrayInnerBox style={SettingBoxStyle}>
+          <TitleText>학생 이름 등록</TitleText>
+          <SubText>
+            {userInfoQuery.isLoading ? (
+              <Skeleton $width="70%" />
+            ) : (
+              `A: ${aName || "미등록"} / B: ${bName || "미등록"}`
+            )}
+          </SubText>
+          <Input
+            title={"A 학생 이름"}
+            titleSize={inputTitleSize}
+            placeholder={"이름"}
+            icon={<IoPersonOutline />}
+            width={"100%"}
+            isSecret={false}
+            value={stuAName}
+            titleColor={"#383838"}
+            onChange={setStuAName}
+            marginBottom={"5%"}
+          />
+          <Input
+            title={"B 학생 이름"}
+            titleSize={inputTitleSize}
+            placeholder={"이름"}
+            icon={<IoPersonOutline />}
+            width={"100%"}
+            isSecret={false}
+            value={stuBName}
+            titleColor={"#383838"}
+            onChange={setStuBName}
+            marginBottom={"7%"}
+          />
+          {nameError && <ErrorText>{nameError}</ErrorText>}
+          {nameMessage && <MessageText>{nameMessage}</MessageText>}
+          <Button
+            $width="100%"
+            $fontSize="15px"
+            onClick={handleChangeNameClick}
+            disabled={nameMutation.isPending}
+          >
+            {nameMutation.isPending ? "저장 중..." : "이름 저장하기"}
           </Button>
         </GrayInnerBox>
         <GrayInnerBox style={SettingBoxStyle}>
