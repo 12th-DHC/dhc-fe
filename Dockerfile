@@ -9,6 +9,9 @@ RUN corepack enable
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 
+ARG VITE_API_BASE_URL
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+
 # turbo 버전을 build-arg로 바꿀 수 있게 파라미터화
 ARG TURBO_VERSION=2.10.6
 # pnpm add -g는 PNPM_HOME/bin PATH 설정 문제로 실패할 수 있어 npm 전역 설치 사용
