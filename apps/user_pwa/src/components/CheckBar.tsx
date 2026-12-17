@@ -1,5 +1,7 @@
 import styled from "@emotion/styled";
 
+import { Skeleton } from "@repo/ui";
+
 interface CheckBarProps {
   title: string;
   width: string;
@@ -24,6 +26,17 @@ function CheckBar({
     >
       <CheckRightText>{title}</CheckRightText>
       <CheckLeftText>{value}개 미완료</CheckLeftText>
+    </CheckBox>
+  );
+}
+
+export function CheckBarSkeleton({ title, width }: { title: string; width: string }) {
+  return (
+    <CheckBox $width={width} $backgroundColor="#f6f4fa" $borderColor="#e9e8ef" aria-hidden>
+      <CheckRightText>{title}</CheckRightText>
+      <CheckLeftText>
+        <Skeleton $width="64px" />
+      </CheckLeftText>
     </CheckBox>
   );
 }

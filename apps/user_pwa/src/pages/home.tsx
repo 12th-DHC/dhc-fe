@@ -4,12 +4,11 @@ import styled from "@emotion/styled";
 import { getCleaningSearch, getUserInfo } from "../apis/user";
 
 import Navbar from "../components/Navbar";
-import { Skeleton, SkeletonItem } from "@repo/ui";
+import { Skeleton } from "@repo/ui";
 import StudentCheckBox from "../components/StudentCheckBox";
 import TitleBar from "../components/TitleBar";
 
-import { InnerBox, PageBox, ScrollBox } from "../styles/Box.style";
-import { SmallTitleText } from "../styles/Text.style";
+import { PageBox, ScrollBox } from "../styles/Box.style";
 
 const formatDate = (date: Date) => {
   const year = date.getFullYear();
@@ -76,17 +75,12 @@ function HomePage() {
           }
           description={"오늘의 청소 점검 현황을 확인하세요."}
         />
-        {isLoading &&
-          ["A", "B"].map((student) => (
-            <InnerBox key={student} style={{ marginBottom: "6%" }}>
-              <SmallTitleText>
-                {student} 학생 · <Skeleton $width="56px" />
-              </SmallTitleText>
-              {[...CLEANING_ITEMS, "개인구역 청소"].map((label) => (
-                <SkeletonItem key={label} />
-              ))}
-            </InnerBox>
-          ))}
+        {isLoading && (
+          <>
+            <StudentCheckBox title="A 학생" name="" items={aItems} isLoading />
+            <StudentCheckBox title="B 학생" name="" items={bItems} isLoading />
+          </>
+        )}
         {infoError && <MessageText>사용자 정보를 불러오지 못했습니다.</MessageText>}
         {!isLoading && !infoError && cleaningQuery.isError && !cleaning && (
           <MessageText>점검 결과를 불러오지 못했습니다.</MessageText>

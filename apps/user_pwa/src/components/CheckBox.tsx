@@ -3,6 +3,8 @@ import { IoCheckbox } from "react-icons/io5";
 import { RiCheckboxBlankLine } from "react-icons/ri";
 import styled from "@emotion/styled";
 
+import { Skeleton } from "@repo/ui";
+
 interface CheckBoxProps {
   status: boolean;
   text: string;
@@ -22,8 +24,17 @@ function CheckBox({
   );
 }
 
+export function CheckBoxSkeleton({ text }: { text: string }) {
+  return (
+    <GrayOutBox aria-hidden>
+        <Skeleton $width="26px" $height="26px" $radius="6px" />
+        <p>{text}</p>
+    </GrayOutBox>
+  );
+}
+
 const GrayOutBox = styled.div<{ 
-  $color: CSSProperties["color"],
+  $color?: CSSProperties["color"],
 }>`
     width: 100%;
     height: auto;

@@ -4,8 +4,7 @@ import styled from "@emotion/styled";
 import { getWeeklyStatistics } from "../apis/user";
 
 import Navbar from "../components/Navbar";
-import { SkeletonItem } from "@repo/ui";
-import CheckBar from "../components/CheckBar";
+import CheckBar, { CheckBarSkeleton } from "../components/CheckBar";
 import TitleBar from "../components/TitleBar";
 
 import { AutoCenterdBox, PageBox, ScrollBox } from "../styles/Box.style";
@@ -41,7 +40,7 @@ function StatisticsPage() {
         <AutoCenterdBox style={CheckBoxesBoxStyle}>
           {isLoading &&
             Array.from({ length: 5 }, (_, i) => (
-              <SkeletonItem key={i} lineWidth="40%" />
+              <CheckBarSkeleton key={i} width="80%" title={`${i + 1}주차`} />
             ))}
           {error && <MessageText>통계를 불러오지 못했습니다.</MessageText>}
           {!isLoading && !error && (data?.length ?? 0) === 0 && (
