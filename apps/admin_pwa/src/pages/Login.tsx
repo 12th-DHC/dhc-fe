@@ -1,20 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import styled from "@emotion/styled";
+
 import { useLogin } from "../queries/useLogin";
+
 import { isAuthenticated } from "../utils/auth";
 import { getErrorMessage } from "../utils/error";
-import {
-  LoginWrapper,
-  LoginCard,
-  Title,
-  Desc,
-  Field,
-  Label,
-  IdInput,
-  PasswordInput,
-  ErrorText,
-  LoginButton,
-} from "../styles/index";
 
 function Login() {
   const navigate = useNavigate();
@@ -80,5 +71,107 @@ function Login() {
     </LoginWrapper>
   );
 }
+
+const LoginWrapper = styled.div`
+  width: 100%;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+`;
+
+const LoginCard = styled.div`
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #fff;
+  padding: 48px 32px;
+`;
+
+const Title = styled.h1`
+  font-size: 24px;
+  font-weight: 700;
+  color: #000;
+  text-align: center;
+  margin: 0 0 8px;
+`;
+
+const Desc = styled.p`
+  font-size: 15px;
+  color: #888;
+  text-align: center;
+  margin: 0 0 32px;
+`;
+
+const Field = styled.div`
+  margin-bottom: 32px;
+`;
+
+const Label = styled.label`
+  display: block;
+  font-size: 13px;
+  color: #888;
+  margin-bottom: 6px;
+`;
+
+const IdInput = styled.input`
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  font-size: 14px;
+
+  &:focus {
+    outline: none;
+    border-color: #954ff8;
+  }
+`;
+
+const PasswordInput = styled.input`
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  font-size: 14px;
+
+  &:focus {
+    outline: none;
+    border-color: #954ff8;
+  }
+`;
+
+const ErrorText = styled.p`
+  font-size: 13px;
+  color: #e5484d;
+  margin: -16px 0 16px;
+`;
+
+const LoginButton = styled.button`
+  width: 100%;
+  background: #954ff8;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 0;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: #7f3ce0;
+  }
+
+  &:disabled {
+    background: #d9c8f5;
+    cursor: not-allowed;
+  }
+`;
 
 export default Login;

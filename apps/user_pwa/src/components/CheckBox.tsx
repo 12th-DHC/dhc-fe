@@ -1,15 +1,40 @@
-import styled from "@emotion/styled";
 import type { CSSProperties } from "react";
 import { IoCheckbox } from "react-icons/io5";
 import { RiCheckboxBlankLine } from "react-icons/ri";
+import styled from "@emotion/styled";
+
+import { Skeleton } from "@repo/ui";
 
 interface CheckBoxProps {
   status: boolean;
   text: string;
 }
 
+function CheckBox({
+  status,
+  text
+}: CheckBoxProps) {
+  const color = status ? "#954ff8" : "#efedf5";
+  const icon = status ? <IoCheckbox /> : <RiCheckboxBlankLine />;
+  return (
+    <GrayOutBox $color={color} role="checkbox" aria-checked={status} aria-readonly="true">
+        {icon}
+        <p>{text}</p>
+    </GrayOutBox>
+  );
+}
+
+export function CheckBoxSkeleton({ text }: { text: string }) {
+  return (
+    <GrayOutBox aria-hidden>
+        <Skeleton $width="26px" $height="26px" $radius="6px" />
+        <p>{text}</p>
+    </GrayOutBox>
+  );
+}
+
 const GrayOutBox = styled.div<{ 
-  $color: CSSProperties["color"],
+  $color?: CSSProperties["color"],
 }>`
     width: 100%;
     height: auto;
@@ -39,19 +64,5 @@ const GrayOutBox = styled.div<{
         margin: 0;
     }
 `;
-
-function CheckBox({
-  status,
-  text
-}: CheckBoxProps) {
-  const color = status ? "#954ff8" : "#efedf5";
-  const icon = status ? <IoCheckbox /> : <RiCheckboxBlankLine />;
-  return (
-    <GrayOutBox $color={color} role="checkbox" aria-checked={status} aria-readonly="true">
-        {icon}
-        <p>{text}</p>
-    </GrayOutBox>
-  );
-}
 
 export default CheckBox;

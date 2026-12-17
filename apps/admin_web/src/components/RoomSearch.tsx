@@ -1,13 +1,76 @@
-import styled from "@emotion/styled";
 import { useState, type Dispatch, type SetStateAction } from "react";
+import styled from "@emotion/styled";
+
+import { useRoomSearch } from "../queries/useRoomSearch";
+import { useRoomStatuses } from "../queries/useRoomStatuses";
+
+import { SkeletonItem } from "@repo/ui";
+
+import { getErrorMessage } from "../utils/error";
 
 interface RoomSearchProps {
-  rooms: number[];
   selectedRoom: number;
   setSelectedRoom: Dispatch<SetStateAction<number>>;
 }
 
 const SelectedColor = "#7C3AED";
+
+function RoomSearch({ selectedRoom, setSelectedRoom }: RoomSearchProps) {
+  const [query, setQuery] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+
+  const prefix = query.trim();
+  const allRooms = useRoomStatuses();
+  const search = useRoomSearch(prefix);
+
+  const isLoading = prefix ? search.isLoading : allRooms.isLoading;
+  const errorMessage = getErrorMessage(prefix ? search.error : allRooms.error);
+  const results = prefix
+    ? (search.data ?? [])
+    : (allRooms.data?.map((room) => room.roomNumber) ?? []);
+
+  const handleRoomSelect = (room: number) => {
+    setSelectedRoom(room);
+    setIsOpen(false);
+  };
+
+  return (
+    <SearchBox>
+      <SearchInput
+        type="text"
+        inputMode="numeric"
+        placeholder="호실 검색 (예: 301)"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onFocus={() => setIsOpen(true)}
+        onBlur={() => setTimeout(() => setIsOpen(false), 100)}
+      />
+
+      {isOpen && (
+        <ResultList>
+          {isLoading ? (
+            Array.from({ length: 4 }, (_, i) => (
+              <SkeletonItem key={i} lineWidth="48px" />
+            ))
+          ) : results.length === 0 ? (
+            <NoResult>{errorMessage ?? "검색 결과가 없어요"}</NoResult>
+          ) : (
+            results.map((room) => (
+              <ResultItem
+                key={room}
+                selected={selectedRoom === room}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleRoomSelect(room)}
+              >
+                {room}호
+              </ResultItem>
+            ))
+          )}
+        </ResultList>
+      )}
+    </SearchBox>
+  );
+}
 
 const SearchBox = styled.div`
   width: 100%;
@@ -81,50 +144,5 @@ const NoResult = styled.li`
   text-align: center;
   list-style: none;
 `;
-
-function RoomSearch({ rooms, selectedRoom, setSelectedRoom }: RoomSearchProps) {
-  const [query, setQuery] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
-
-  const results = rooms.filter((room) => String(room).includes(query.trim()));
-
-  const selectRoom = (room: number) => {
-    setSelectedRoom(room);
-    setIsOpen(false);
-  };
-
-  return (
-    <SearchBox>
-      <SearchInput
-        type="text"
-        inputMode="numeric"
-        placeholder="호실 검색 (예: 301)"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onFocus={() => setIsOpen(true)}
-        onBlur={() => setTimeout(() => setIsOpen(false), 100)}
-      />
-
-      {isOpen && (
-        <ResultList>
-          {results.length === 0 ? (
-            <NoResult>검색 결과가 없어요</NoResult>
-          ) : (
-            results.map((room) => (
-              <ResultItem
-                key={room}
-                selected={selectedRoom === room}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => selectRoom(room)}
-              >
-                {room}호
-              </ResultItem>
-            ))
-          )}
-        </ResultList>
-      )}
-    </SearchBox>
-  );
-}
 
 export default RoomSearch;

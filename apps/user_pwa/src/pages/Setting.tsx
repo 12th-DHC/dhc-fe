@@ -1,44 +1,21 @@
-import styled from "@emotion/styled";
-import Navbar from "../components/Navbar";
-import TitleBar from "../components/TitleBar";
-import { GrayInnerBox, PageBox, ScrollBox } from "../styles/Box.style";
-import Input from "../components/Input";
 import { useEffect, useState } from "react";
-import { IoKeyOutline } from "react-icons/io5";
+import { IoKeyOutline, IoPersonOutline } from "react-icons/io5";
 import { MdOutlineEmail } from "react-icons/md";
-import { Button } from "@repo/ui";
 import { useNavigate } from "react-router-dom";
-import { useAuthStore } from "../apis/auth";
+import styled from "@emotion/styled";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { changePassword, getUserInfo, registerEmail } from "../apis/user";
-import { getApiErrorMessage } from "../apis/baseApi";
 import { isAxiosError } from "axios";
 
-const TitleText = styled.p`
-  font-weight: bold;
-  margin: 0;
-  font-size: 16px;
-  margin-bottom: 6%;
-`;
+import { useAuthStore } from "../apis/auth";
+import { changePassword, getUserInfo, registerEmail, registerName } from "../apis/user";
+import { getApiErrorMessage } from "../apis/baseApi";
 
-const MessageText = styled.p`
-  margin: 0 0 5% 0;
-  font-size: 13px;
-  color: #5f8f5f;
-`;
+import Navbar from "../components/Navbar";
+import TitleBar from "../components/TitleBar";
+import Input from "../components/Input";
+import { Button, Skeleton } from "@repo/ui";
 
-const ErrorText = styled.p`
-  margin: 0 0 5% 0;
-  font-size: 13px;
-  color: #e21616;
-`;
-
-const SubText = styled.p`
-  margin: -2% 0 5% 0;
-  font-size: 12px;
-  color: #8a8a8a;
-  line-height: 1.5;
-`;
+import { GrayInnerBox, PageBox, ScrollBox } from "../styles/Box.style";
 
 const SettingBoxStyle = {
   marginBottom: "7%",
@@ -55,22 +32,19 @@ function SettingPage() {
   const [newPassword, setNewPassword] = useState("");
   const [stuAEmail, setStuAEmail] = useState("");
   const [stuBEmail, setStuBEmail] = useState("");
+  const [stuAName, setStuAName] = useState("");
+  const [stuBName, setStuBName] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
+  const [nameMessage, setNameMessage] = useState("");
   const [emailMessage, setEmailMessage] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [emailError, setEmailError] = useState("");
+  const [nameError, setNameError] = useState("");
 
   const userInfoQuery = useQuery({
     queryKey: ["userInfo"],
     queryFn: getUserInfo,
   });
-
-  useEffect(() => {
-    if (userInfoQuery.data) {
-      setStuAEmail(userInfoQuery.data.aemail ?? "");
-      setStuBEmail(userInfoQuery.data.bemail ?? "");
-    }
-  }, [userInfoQuery.data]);
 
   const passwordMutation = useMutation({
     mutationFn: changePassword,
@@ -113,8 +87,50 @@ function SettingPage() {
     },
   });
 
+  const nameMutation = useMutation({
+    mutationFn: async () => {
+      const aname = stuAName.trim();
+      const bname = stuBName.trim();
+      const requests: Promise<string>[] = [];
+      if (aname) requests.push(registerName({ area: "A", name: aname }));
+      if (bname) requests.push(registerName({ area: "B", name: bname }));
+      if (requests.length === 0) {
+        throw new Error("등록할 이름을 입력해주세요.");
+      }
+      await Promise.all(requests);
+    },
+    onSuccess: async () => {
+      setNameError("");
+      setNameMessage("이름이 저장되었습니다.");
+      await queryClient.invalidateQueries({ queryKey: ["userInfo"] });
+    },
+    onError: (error: unknown) => {
+      setNameMessage("");
+      if (error instanceof Error && !isAxiosError(error)) {
+        setNameError(error.message);
+        return;
+      }
+      setNameError(getApiErrorMessage(error, "이름 저장에 실패했습니다."));
+    },
+  });
+
+  useEffect(() => {
+    setStuAEmail(userInfoQuery.data?.aemail ?? "");
+    setStuBEmail(userInfoQuery.data?.bemail ?? "");
+  }, [userInfoQuery.data?.aemail, userInfoQuery.data?.bemail]);
+
+  useEffect(() => {
+    setStuAName(userInfoQuery.data?.aname ?? "");
+    setStuBName(userInfoQuery.data?.bname ?? "");
+  }, [userInfoQuery.data?.aname, userInfoQuery.data?.bname]);
+
+  const roomNumber = userInfoQuery.data?.roomNumber;
+  const aRegistered = userInfoQuery.data?.aemail?.trim();
+  const bRegistered = userInfoQuery.data?.bemail?.trim();
+  const aName = userInfoQuery.data?.aname?.trim();
+  const bName = userInfoQuery.data?.bname?.trim();
+
   const handleChangePasswordClick = () => {
-    const roomNumber = userInfoQuery.data?.roomNumber;
     if (!roomNumber) {
       setPasswordError("사용자 정보를 불러오지 못했습니다. 다시 로그인 후 시도해주세요.");
       return;
@@ -138,18 +154,31 @@ function SettingPage() {
     emailMutation.mutate();
   };
 
-  const roomNumber = userInfoQuery.data?.roomNumber;
-  const aRegistered = userInfoQuery.data?.aemail?.trim();
-  const bRegistered = userInfoQuery.data?.bemail?.trim();
+  const handleChangeNameClick = () => {
+    setNameMessage("");
+    setNameError("");
+    nameMutation.mutate();
+  };
+
+  const handleLogoutClick = async () => {
+    await logout();
+    navigate("/login");
+  };
 
   return (
     <PageBox>
       <ScrollBox>
-        <TitleBar title={"설정"} description={"이메일, 호실 비밀번호를 설정하세요."} />
+        <TitleBar title={"설정"} description={"이름, 이메일, 호실 비밀번호를 설정하세요."} />
         <GrayInnerBox style={SettingBoxStyle}>
           <TitleText>비밀번호 변경</TitleText>
           <SubText>
-            {roomNumber ? `${roomNumber}호 비밀번호를 변경합니다.` : "호실 정보를 불러오는 중입니다."}
+            {userInfoQuery.isLoading ? (
+              <Skeleton $width="70%" />
+            ) : roomNumber ? (
+              `${roomNumber}호 비밀번호를 변경합니다.`
+            ) : (
+              "호실 정보를 불러오지 못했습니다."
+            )}
           </SubText>
           <Input
             title={"현재 비밀번호"}
@@ -187,9 +216,57 @@ function SettingPage() {
           </Button>
         </GrayInnerBox>
         <GrayInnerBox style={SettingBoxStyle}>
+          <TitleText>학생 이름 등록</TitleText>
+          <SubText>
+            {userInfoQuery.isLoading ? (
+              <Skeleton $width="70%" />
+            ) : (
+              `A: ${aName || "미등록"} / B: ${bName || "미등록"}`
+            )}
+          </SubText>
+          <Input
+            title={"A 학생 이름"}
+            titleSize={inputTitleSize}
+            placeholder={"이름"}
+            icon={<IoPersonOutline />}
+            width={"100%"}
+            isSecret={false}
+            value={stuAName}
+            titleColor={"#383838"}
+            onChange={setStuAName}
+            marginBottom={"5%"}
+          />
+          <Input
+            title={"B 학생 이름"}
+            titleSize={inputTitleSize}
+            placeholder={"이름"}
+            icon={<IoPersonOutline />}
+            width={"100%"}
+            isSecret={false}
+            value={stuBName}
+            titleColor={"#383838"}
+            onChange={setStuBName}
+            marginBottom={"7%"}
+          />
+          {nameError && <ErrorText>{nameError}</ErrorText>}
+          {nameMessage && <MessageText>{nameMessage}</MessageText>}
+          <Button
+            $width="100%"
+            $fontSize="15px"
+            onClick={handleChangeNameClick}
+            disabled={nameMutation.isPending}
+          >
+            {nameMutation.isPending ? "저장 중..." : "이름 저장하기"}
+          </Button>
+        </GrayInnerBox>
+        <GrayInnerBox style={SettingBoxStyle}>
           <TitleText>알림 이메일 등록</TitleText>
           <SubText>
-            A: {aRegistered || "미등록"} / B: {bRegistered || "미등록"}
+            {userInfoQuery.isLoading ? (
+              <Skeleton $width="70%" />
+            ) : (
+              `A: ${aRegistered || "미등록"} / B: ${bRegistered || "미등록"}`
+            )}
           </SubText>
           <Input
             title={"A 학생 이메일"}
@@ -226,14 +303,11 @@ function SettingPage() {
             {emailMutation.isPending ? "저장 중..." : "이메일 저장하기"}
           </Button>
         </GrayInnerBox>
-        <GrayInnerBox style={{ marginBottom: "7%" }}>
+        <GrayInnerBox style={SettingBoxStyle}>
           <Button
             $width="100%"
             $fontSize="15px"
-            onClick={async () => {
-              await logout();
-              navigate("/login");
-            }}
+            onClick={handleLogoutClick}
             style={{ backgroundColor: "#ff4444" }}
           >
             로그아웃
@@ -244,5 +318,31 @@ function SettingPage() {
     </PageBox>
   );
 }
+
+const TitleText = styled.p`
+  font-weight: bold;
+  margin: 0;
+  font-size: 16px;
+  margin-bottom: 6%;
+`;
+
+const MessageText = styled.p`
+  margin: 0 0 5% 0;
+  font-size: 13px;
+  color: #5f8f5f;
+`;
+
+const ErrorText = styled.p`
+  margin: 0 0 5% 0;
+  font-size: 13px;
+  color: #e21616;
+`;
+
+const SubText = styled.p`
+  margin: -2% 0 5% 0;
+  font-size: 12px;
+  color: #8a8a8a;
+  line-height: 1.5;
+`;
 
 export default SettingPage;

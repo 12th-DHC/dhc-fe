@@ -1,5 +1,12 @@
-import { certificatedApi, api, deleteAuthTokens, getAccessToken, unwrapResponse } from "./baseApi";
 import { create } from "zustand";
+
+import {
+  certificatedApi,
+  api,
+  deleteAuthTokens,
+  getAccessToken,
+  unwrapResponse,
+} from "./baseApi";
 
 export type UserLoginRequest = {
   roomNumber: number;

@@ -1,7 +1,6 @@
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from "../apis/client";
 
 export const getAccessToken = () => localStorage.getItem(ACCESS_TOKEN_KEY);
-
 export const isAuthenticated = () => Boolean(getAccessToken());
 
 export const clearTokens = () => {

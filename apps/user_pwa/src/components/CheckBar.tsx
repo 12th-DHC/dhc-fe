@@ -1,5 +1,7 @@
 import styled from "@emotion/styled";
 
+import { Skeleton } from "@repo/ui";
+
 interface CheckBarProps {
   title: string;
   width: string;
@@ -7,6 +9,37 @@ interface CheckBarProps {
 }
 
 const WARNING_OVER_VALUE = 3;
+
+function CheckBar({
+  title,
+  width,
+  value,
+}: CheckBarProps) {
+
+  const isWarning: boolean = value < WARNING_OVER_VALUE;
+
+  return (
+    <CheckBox 
+      $width={width} 
+      $backgroundColor={isWarning ? "#f6f4fa" : "#fff5f5"}
+      $borderColor={isWarning ? "#b6b6b6" : "#feb2b2"}
+    >
+      <CheckRightText>{title}</CheckRightText>
+      <CheckLeftText>{value}개 미완료</CheckLeftText>
+    </CheckBox>
+  );
+}
+
+export function CheckBarSkeleton({ title, width }: { title: string; width: string }) {
+  return (
+    <CheckBox $width={width} $backgroundColor="#f6f4fa" $borderColor="#e9e8ef" aria-hidden>
+      <CheckRightText>{title}</CheckRightText>
+      <CheckLeftText>
+        <Skeleton $width="64px" />
+      </CheckLeftText>
+    </CheckBox>
+  );
+}
 
 const CheckBox = styled.div<{ 
     $width: string,
@@ -45,25 +78,5 @@ const CheckRightText = styled.p`
 
   font-weight: 600;
 `
-
-function CheckBar({
-  title,
-  width,
-  value,
-}: CheckBarProps) {
-
-  const isWarning: boolean = value < WARNING_OVER_VALUE;
-
-  return (
-    <CheckBox 
-      $width={width} 
-      $backgroundColor={isWarning ? "#f6f4fa" : "#fff5f5"}
-      $borderColor={isWarning ? "#b6b6b6" : "#feb2b2"}
-    >
-      <CheckRightText>{title}</CheckRightText>
-      <CheckLeftText>{value}개 미완료</CheckLeftText>
-    </CheckBox>
-  );
-}
 
 export default CheckBar;

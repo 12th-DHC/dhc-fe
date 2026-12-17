@@ -1,8 +1,27 @@
+import type { ReactNode } from "react";
 import styled from "@emotion/styled";
 
 interface TitleBarProps {
-  title: string,
+  title: ReactNode,
   description: string,
+}
+
+function TitleBar({
+  title,
+  description
+}: TitleBarProps) {
+  return (
+    <TitleBox>
+        <TitleInnerBox>
+            <TitleTitleText>
+                {title}
+            </TitleTitleText>
+            <TitleDescriptionText>
+                {description}
+            </TitleDescriptionText>
+        </TitleInnerBox>
+    </TitleBox>
+  );
 }
 
 const TitleBox = styled.div`
@@ -41,23 +60,5 @@ const TitleDescriptionText = styled.p`
 
     margin: 0;
 `
-
-function TitleBar({
-  title,
-  description
-}: TitleBarProps) {
-  return (
-    <TitleBox>
-        <TitleInnerBox>
-            <TitleTitleText>
-                {title}
-            </TitleTitleText>
-            <TitleDescriptionText>
-                {description}
-            </TitleDescriptionText>
-        </TitleInnerBox>
-    </TitleBox>
-  );
-}
 
 export default TitleBar;

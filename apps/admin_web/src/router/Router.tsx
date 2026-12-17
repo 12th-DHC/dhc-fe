@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 
 import DashBoard from "../pages/DashBoard";
 import RoomGraph from "../pages/RoomGraph";
@@ -6,6 +6,7 @@ import EmailManage from "../pages/EmailManage";
 import CheckManage from "../pages/CheckManage";
 import Setting from "../pages/Setting";
 import Login from "../pages/Login";
+
 import ProtectedRoute from "./ProtectedRoute";
 
 function Router() {
@@ -52,6 +53,7 @@ function Router() {
         }
       />
       <Route path="/login" element={<Login />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

@@ -1,51 +1,27 @@
 import { useState } from "react";
-import { Title, Desc } from "../styles/PageHeader.style";
+import styled from "@emotion/styled";
+
+import { useCheckRoom } from "../queries/useCheckRoom";
+import { useRoomCheck } from "../queries/useRoomCheck";
+
 import RoomSearch from "../components/RoomSearch";
 import CheckBox from "../components/CheckBox";
-import {
-  DateNav,
-  DateArrowButton,
-  DateLabel,
-  CheckSection,
-  StudentColumn,
-  StudentColumnTitle,
-  SaveRow,
-  SaveButton,
-} from "../styles/CheckManage.style";
+import { SkeletonItem, mainColor } from "@repo/ui";
 
-const ROOMS = [
-  101, 102, 103, 104, 105, 106, 107, 108, 109,
-  110, 111, 112, 113, 114, 115, 116, 117, 118, 119,
-  120, 121, 122, 123,
-  201, 202, 203, 204, 205, 206, 207, 208, 209,
-  210, 211, 212, 213, 214, 215, 216, 217, 218, 219,
-  220, 221, 222, 223,
-  301, 302, 303, 304, 305, 306, 307, 308, 309,
-  310, 311, 312, 313, 314, 315, 316, 317, 318, 319,
-  320, 321, 322, 323,
-  401, 402, 403, 404, 405, 406, 407, 408, 409,
-  410, 411, 412, 413, 414, 415, 416, 417, 418, 419,
-  420, 421, 422, 423,
-  501, 502, 503, 504, 505, 506, 507, 508, 509,
-  510, 511, 512, 513, 514, 515, 516, 517, 518, 519,
-  520, 521, 522, 523,
+import { Title, Desc } from "../styles/PageHeader.style";
+import { COMMON_ITEMS, IND_ITEMS, IND_ONLY_REASON } from "../constants/cleaning";
+import { getErrorMessage } from "../utils/error";
+import { toDateKey } from "../utils/date";
+import type { RoomCheckRequest, RoomCheckResult } from "../types/Check.types";
+
+const DEFAULT_ROOM = 101;
+
+const ITEM_GROUPS = [
+  { key: "common", title: "공통 항목", items: COMMON_ITEMS },
+  { key: "ind", title: "개인 항목", items: IND_ITEMS },
 ];
 
-const CHECK_ITEMS = [
-  "하치와레 인형 사기",
-  "먼작귀 애니 보기",
-  "집가기",
-  "학교 · 기숙사 제거",
-  "바닥 물걸레질",
-  "옷장 정리정돈",
-];
-
-function toDateKey(date: Date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+const STUDENTS = ["A", "B"];
 
 function startOfDay(date: Date) {
   const next = new Date(date);
@@ -69,42 +45,119 @@ function formatDateLabel(date: Date, isToday: boolean) {
   return isToday ? `${label} · 오늘` : label;
 }
 
+function toItemKeys(result: RoomCheckResult) {
+  const reasons = {
+    "A-common": result.aNotpassReason,
+    "A-ind": result.aIndNotpassReason,
+    "B-common": result.bNotpassReason,
+    "B-ind": result.bIndNotpassReason,
+  };
+
+  return new Set(
+    Object.entries(reasons).flatMap(([alpha, reason]) =>
+      reason
+        .split("/")
+        .filter(Boolean)
+        .map((code) => `${alpha}-${Number(code) - 1}`),
+    ),
+  );
+}
+
 function CheckManage() {
   const today = startOfDay(new Date());
 
+  const {
+    mutate: checkRoom,
+    isPending,
+    isSuccess,
+    error: saveError,
+    variables,
+  } = useCheckRoom();
+
   const [selectedDate, setSelectedDate] = useState(today);
-  const [selectedRoom, setSelectedRoom] = useState(ROOMS[0]);
-  const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
-  const [savedItems, setSavedItems] = useState<Set<string>>(new Set());
+  const [selectedRoom, setSelectedRoom] = useState(DEFAULT_ROOM);
+  const [drafts, setDrafts] = useState<Record<string, Set<string>>>({});
 
   const dateKey = toDateKey(selectedDate);
+
+  const {
+    data: savedResult,
+    error: loadError,
+    isLoading,
+  } = useRoomCheck(selectedRoom, dateKey);
+
+  const isLoaded = savedResult !== undefined;
   const isToday = dateKey === toDateKey(today);
+  const targetKey = `${dateKey}-${selectedRoom}`;
+  const draft = drafts[targetKey];
+  const checkedItems =
+    draft ?? (savedResult ? toItemKeys(savedResult) : new Set<string>());
+  const isDirty = draft !== undefined || savedResult === null;
+  const isCurrentResult =
+    variables?.roomNumber === selectedRoom && variables.body.date === dateKey;
+  const errorMessage = getErrorMessage(
+    (isCurrentResult ? saveError : null) ?? loadError,
+  );
 
-  const isDirty =
-    checkedItems.size !== savedItems.size ||
-    [...checkedItems].some((key) => !savedItems.has(key));
-
-  const changeCheck = (
-    room: number,
+  const handleCheckChange = (
+    _room: number,
     idx: number,
     alpha: string,
     status: boolean,
   ) => {
-    setCheckedItems((prev) => {
-      const next = new Set(prev);
-      const key = `${dateKey}-${room}-${alpha}-${idx}`;
-      if (status) {
-        next.add(key);
-      } else {
-        next.delete(key);
-      }
-      return next;
-    });
+    if (!isLoaded) return;
+
+    const next = new Set(checkedItems);
+    const key = `${alpha}-${idx}`;
+    if (status) {
+      next.add(key);
+    } else {
+      next.delete(key);
+    }
+    setDrafts((prev) => ({ ...prev, [targetKey]: next }));
+  };
+
+  const getNotpassReason = (alpha: string, items: string[]) =>
+    items
+      .flatMap((_, idx) =>
+        checkedItems.has(`${alpha}-${idx}`) ? [idx + 1] : [],
+      )
+      .join("/");
+
+  const buildRequest = (): RoomCheckRequest => {
+    const a = getNotpassReason("A-common", COMMON_ITEMS);
+    const aInd = getNotpassReason("A-ind", IND_ITEMS);
+    const b = getNotpassReason("B-common", COMMON_ITEMS);
+    const bInd = getNotpassReason("B-ind", IND_ITEMS);
+
+    return {
+      date: dateKey,
+      aPassed: a === "" && aInd === "",
+      aNotpassReason: a || (aInd && IND_ONLY_REASON),
+      aIndPassed: aInd === "",
+      aIndNotpassReason: aInd,
+      bPassed: b === "" && bInd === "",
+      bNotpassReason: b || (bInd && IND_ONLY_REASON),
+      bIndPassed: bInd === "",
+      bIndNotpassReason: bInd,
+    };
   };
 
   const handleSave = () => {
-    if (!isDirty) return;
-    setSavedItems(new Set(checkedItems));
+    if (!isDirty || isPending || !isLoaded) return;
+    checkRoom(
+      { roomNumber: selectedRoom, body: buildRequest() },
+      {
+        onSuccess: () =>
+          setDrafts((prev) => {
+            if (prev[targetKey] !== draft) return prev;
+
+            const next = { ...prev };
+            delete next[targetKey];
+            return next;
+          }),
+      },
+    );
   };
 
   return (
@@ -134,50 +187,156 @@ function CheckManage() {
       </DateNav>
 
       <RoomSearch
-        rooms={ROOMS}
         selectedRoom={selectedRoom}
         setSelectedRoom={setSelectedRoom}
       />
 
       <CheckSection>
-        <StudentColumn>
-          <StudentColumnTitle>A 학생 담당</StudentColumnTitle>
-          {CHECK_ITEMS.map((text, idx) => (
-            <CheckBox
-              key={text}
-              text={text}
-              idx={idx}
-              room={selectedRoom}
-              alpha="A"
-              status={checkedItems.has(`${dateKey}-${selectedRoom}-A-${idx}`)}
-              changeCheck={changeCheck}
-            />
-          ))}
-        </StudentColumn>
-
-        <StudentColumn>
-          <StudentColumnTitle>B 학생 담당</StudentColumnTitle>
-          {CHECK_ITEMS.map((text, idx) => (
-            <CheckBox
-              key={text}
-              text={text}
-              idx={idx}
-              room={selectedRoom}
-              alpha="B"
-              status={checkedItems.has(`${dateKey}-${selectedRoom}-B-${idx}`)}
-              changeCheck={changeCheck}
-            />
-          ))}
-        </StudentColumn>
+        {STUDENTS.map((student) => (
+          <StudentColumn key={student}>
+            <StudentColumnTitle>{student} 학생 담당</StudentColumnTitle>
+            {ITEM_GROUPS.map((group) => (
+              <div key={group.key}>
+                <GroupTitle>{group.title}</GroupTitle>
+                {isLoading &&
+                  group.items.map((text) => (
+                    <SkeletonItem key={text} />
+                  ))}
+                {!isLoading && group.items.map((text, idx) => (
+                  <CheckBox
+                    key={text}
+                    text={text}
+                    idx={idx}
+                    room={selectedRoom}
+                    alpha={`${student}-${group.key}`}
+                    status={checkedItems.has(`${student}-${group.key}-${idx}`)}
+                    changeCheck={handleCheckChange}
+                  />
+                ))}
+              </div>
+            ))}
+          </StudentColumn>
+        ))}
       </CheckSection>
 
       <SaveRow>
-        <SaveButton type="button" $dirty={isDirty} onClick={handleSave}>
-          {isDirty ? "변경사항 저장" : "저장됨"}
+        {errorMessage && <SaveFeedback>{errorMessage}</SaveFeedback>}
+        {isCurrentResult && !isDirty && isSuccess && (
+          <SaveFeedback $success>저장했습니다.</SaveFeedback>
+        )}
+        <SaveButton
+          type="button"
+          $dirty={isDirty && isLoaded}
+          disabled={isPending || !isLoaded}
+          onClick={handleSave}
+        >
+          {isPending ? "저장 중..." : isDirty || !isLoaded ? "저장" : "저장됨"}
         </SaveButton>
       </SaveRow>
     </>
   );
 }
+
+const DateNav = styled.div`
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+`;
+
+const DateArrowButton = styled.button`
+  width: 34px;
+  height: 34px;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+  border: 1px solid #e9e9ed;
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: #6b7280;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: #f9fafb;
+    color: #4b5563;
+  }
+
+  &:disabled {
+    color: #d1d5db;
+    cursor: default;
+  }
+`;
+
+const DateLabel = styled.div<{ $isToday: boolean }>`
+  min-width: 200px;
+  margin-bottom: 5px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: ${({ $isToday }) => ($isToday ? "#111827" : mainColor)};
+`;
+
+const CheckSection = styled.div`
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+`;
+
+const StudentColumn = styled.div`
+  box-sizing: border-box;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid #eeeef4;
+  background-color: #fbfbfd;
+`;
+
+const StudentColumnTitle = styled.h4`
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: ${mainColor};
+`;
+
+const SaveRow = styled.div`
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+`;
+
+const SaveButton = styled.button<{ $dirty: boolean }>`
+  background-color: ${({ $dirty }) => ($dirty ? mainColor : "#e5e7eb")};
+  color: ${({ $dirty }) => ($dirty ? "#ffffff" : "#9ca3af")};
+  border: none;
+  border-radius: 10px;
+  padding: 12px 24px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: ${({ $dirty }) => ($dirty ? "pointer" : "default")};
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    background-color: ${({ $dirty }) => ($dirty ? "#7f3ce0" : "#e5e7eb")};
+  }
+`;
+
+const GroupTitle = styled.p`
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #9ca3af;
+`;
+
+const SaveFeedback = styled.p<{ $success?: boolean }>`
+  margin: 0 12px 0 0;
+  align-self: center;
+  font-size: 13px;
+  color: ${({ $success }) => ($success ? "#16a34a" : "#f84f4f")};
+`;
 
 export default CheckManage;

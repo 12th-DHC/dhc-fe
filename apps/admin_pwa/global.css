@@ -91,3 +91,75 @@ body,
   background: #d1d5db;
   border-radius: 10px;
 }
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(room) {
+  overflow: hidden;
+}
+
+::view-transition-old(room),
+::view-transition-new(room) {
+  animation-duration: 0.25s;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+
+html[data-swipe="next"]::view-transition-old(room) {
+  animation-name: slide-out-left;
+}
+
+html[data-swipe="next"]::view-transition-new(room) {
+  animation-name: slide-in-right;
+}
+
+html[data-swipe="prev"]::view-transition-old(room) {
+  animation-name: slide-out-right;
+}
+
+html[data-swipe="prev"]::view-transition-new(room) {
+  animation-name: slide-in-left;
+}
+
+@keyframes slide-out-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes slide-out-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

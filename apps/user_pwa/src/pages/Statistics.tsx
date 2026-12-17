@@ -1,23 +1,19 @@
-import Navbar from "../components/Navbar";
-import { AutoCenterdBox, PageBox, ScrollBox } from "../styles/Box.style";
-import CheckBar from "../components/CheckBar";
-import TitleBar from "../components/TitleBar";
 import { useQuery } from "@tanstack/react-query";
-import { getWeeklyStatistics } from "../apis/user";
 import styled from "@emotion/styled";
+
+import { getWeeklyStatistics } from "../apis/user";
+
+import Navbar from "../components/Navbar";
+import CheckBar, { CheckBarSkeleton } from "../components/CheckBar";
+import TitleBar from "../components/TitleBar";
+
+import { AutoCenterdBox, PageBox, ScrollBox } from "../styles/Box.style";
 
 const CheckBoxesBoxStyle = {
   gap: "12px",
   flex: 1,
   justifyContent: "flex-start",
 };
-
-const MessageText = styled.p`
-  width: 80%;
-  font-size: 14px;
-  color: #7a7a7a;
-  margin: 10px 0;
-`;
 
 const getWeekOfMonth = (date: Date) => {
   const firstDay = new Date(date.getFullYear(), date.getMonth(), 1).getDay();
@@ -42,7 +38,10 @@ function StatisticsPage() {
       <ScrollBox>
         <TitleBar title={"주차별 통계"} description={"주차별 미완료 개수를 확인하세요."} />
         <AutoCenterdBox style={CheckBoxesBoxStyle}>
-          {isLoading && <MessageText>불러오는 중...</MessageText>}
+          {isLoading &&
+            Array.from({ length: 5 }, (_, i) => (
+              <CheckBarSkeleton key={i} width="80%" title={`${i + 1}주차`} />
+            ))}
           {error && <MessageText>통계를 불러오지 못했습니다.</MessageText>}
           {!isLoading && !error && (data?.length ?? 0) === 0 && (
             <MessageText>이번 달 통계가 없습니다.</MessageText>
@@ -61,5 +60,12 @@ function StatisticsPage() {
     </PageBox>
   );
 }
+
+const MessageText = styled.p`
+  width: 80%;
+  font-size: 14px;
+  color: #7a7a7a;
+  margin: 10px 0;
+`;
 
 export default StatisticsPage;

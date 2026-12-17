@@ -1,53 +1,15 @@
-import { useRef, useState, type FormEvent } from "react";
-import { Title } from "../styles/PageHeader.style";
-import Dropdown from "../components/Dropdown";
-import ResetConfirmModal from "../components/ResetConfirmModal";
-import useClickOutside from "../hooks/useClickOutside";
+import { useState, type FormEvent } from "react";
+import styled from "@emotion/styled";
+
 import { useChangePassword } from "../queries/useChangePassword";
-import { getErrorMessage } from "../utils/error";
 import { useResetLog } from "../queries/useResetLog";
-import {
-  SettingList,
-  SettingCard,
-  CardInfo,
-  CardTitle,
-  CardDesc,
-  TimeBadge,
-  TimeEditWrapper,
-  TimePopover,
-  TimeSelectRow,
-  PasswordForm,
-  PasswordInput,
-  PasswordFeedback,
-  SaveButton,
-  ResetButton,
-} from "../styles/Setting.style";
 
-const HOURS = Array.from({ length: 24 }, (_, i) => i);
-const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
+import ResetConfirmModal from "../components/ResetConfirmModal";
 
-function hourLabel(hour: number) {
-  if (hour === 0) return "밤 12시";
-  if (hour < 6) return `새벽 ${hour}시`;
-  if (hour < 12) return `오전 ${hour}시`;
-  if (hour === 12) return "낮 12시";
-  if (hour < 18) return `오후 ${hour - 12}시`;
-  return `밤 ${hour - 12}시`;
-}
-
-function formatDeadline(hour: number, minute: number) {
-  const label = hourLabel(hour);
-  return minute === 0 ? `매일 ${label}` : `매일 ${label} ${minute}분`;
-}
+import { Title } from "../styles/PageHeader.style";
+import { getErrorMessage } from "../utils/error";
 
 function Setting() {
-  const [hour, setHour] = useState(0);
-  const [minute, setMinute] = useState(0);
-  const [isOpen, setIsOpen] = useState(false);
-  const wrapperRef = useRef<HTMLDivElement>(null);
-
-  useClickOutside(wrapperRef, isOpen, () => setIsOpen(false));
-
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newPasswordCheck, setNewPasswordCheck] = useState("");
@@ -64,22 +26,18 @@ function Setting() {
     setNewPassword("");
     setNewPasswordCheck("");
   });
-
-  const apiErrorMessage = getErrorMessage(changePasswordError);
-  const feedback = formError ?? apiErrorMessage;
-
   const {
     mutate: resetLog,
     isPending: isResetting,
     isSuccess: isResetSuccess,
-    data: resetData,
     error: resetError,
     reset: resetResetLogState,
   } = useResetLog();
 
+  const apiErrorMessage = getErrorMessage(changePasswordError);
+  const feedback = formError ?? apiErrorMessage;
   const resetErrorMessage = getErrorMessage(resetError);
-
-  const openResetModal = () => {
+  const handleResetClick = () => {
     resetResetLogState();
     setIsResetModalOpen(true);
   };
@@ -138,42 +96,6 @@ function Setting() {
           </PasswordForm>
         </SettingCard>
 
-        <SettingCard>
-          <CardInfo>
-            <CardTitle>청소 체크 마감 시간</CardTitle>
-            <CardDesc>매일 체크가 마감되고 초기화되는 기준 시간</CardDesc>
-          </CardInfo>
-
-          <TimeEditWrapper ref={wrapperRef}>
-            <TimeBadge onClick={() => setIsOpen((v) => !v)}>
-              {formatDeadline(hour, minute)}
-            </TimeBadge>
-
-            {isOpen && (
-              <TimePopover>
-                <TimeSelectRow>
-                  <Dropdown
-                    value={hour}
-                    onChange={setHour}
-                    options={HOURS.map((h) => ({
-                      value: h,
-                      label: `${h}시`,
-                    }))}
-                  />
-                  <Dropdown
-                    value={minute}
-                    onChange={setMinute}
-                    options={MINUTES.map((m) => ({
-                      value: m,
-                      label: `${String(m).padStart(2, "0")}분`,
-                    }))}
-                  />
-                </TimeSelectRow>
-              </TimePopover>
-            )}
-          </TimeEditWrapper>
-        </SettingCard>
-
         <SettingCard $danger>
           <CardInfo>
             <CardTitle $danger>전체 호실 초기화</CardTitle>
@@ -182,7 +104,7 @@ function Setting() {
               없습니다.
             </CardDesc>
           </CardInfo>
-          <ResetButton type="button" onClick={openResetModal}>
+          <ResetButton type="button" onClick={handleResetClick}>
             전체 초기화
           </ResetButton>
         </SettingCard>
@@ -194,12 +116,110 @@ function Setting() {
           onConfirm={(password) => resetLog({ adminPassword: password })}
           isPending={isResetting}
           isSuccess={isResetSuccess}
-          successMessage={resetData?.message}
+          successMessage="전체 호실을 초기화했습니다."
           errorMessage={resetErrorMessage}
         />
       )}
     </>
   );
 }
+
+const SettingList = styled.div`
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+`;
+
+const SettingCard = styled.div<{ $danger?: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid ${({ $danger }) => ($danger ? "#fecaca" : "#eee")};
+  background-color: ${({ $danger }) => ($danger ? "#fef2f2" : "#d8d8d847")};
+`;
+
+const CardInfo = styled.div``;
+
+const CardTitle = styled.h3<{ $danger?: boolean }>`
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 4px;
+  color: ${({ $danger }) => ($danger ? "#dc2626" : "#000000")};
+`;
+
+const CardDesc = styled.p`
+  font-size: 13px;
+  color: #888;
+  margin: 0;
+`;
+
+const PasswordForm = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 280px;
+`;
+
+const PasswordInput = styled.input`
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  font-size: 14px;
+
+  &:focus {
+    outline: none;
+    border-color: #954ff8;
+  }
+`;
+
+const PasswordFeedback = styled.p<{ $success?: boolean }>`
+  font-size: 13px;
+  margin: -4px 0 0;
+  color: ${({ $success }) => ($success ? "#16a34a" : "#e5484d")};
+`;
+
+const SaveButton = styled.button`
+  align-self: flex-start;
+  background: #954ff8;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: #7f3ce0;
+  }
+
+  &:disabled {
+    background: #d9c8f5;
+    cursor: not-allowed;
+  }
+`;
+
+const ResetButton = styled.button`
+  background: #fff;
+  color: #dc2626;
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: #fee2e2;
+  }
+`;
 
 export default Setting;

@@ -1,5 +1,9 @@
 import { css, Global } from "@emotion/react";
 
+export function GlobalStyle() {
+  return <Global styles={styles} />;
+}
+
 const styles = css`
   @font-face {
     font-family: "PyeojinGothic";
@@ -29,7 +33,3 @@ const styles = css`
     font-family: "PyeojinGothic", sans-serif;
   }
 `;
-
-export function GlobalStyle() {
-  return <Global styles={styles} />;
-}

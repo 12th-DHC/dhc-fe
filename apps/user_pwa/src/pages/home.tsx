@@ -1,17 +1,14 @@
-import Navbar from "../components/Navbar";
-import StudentCheckBox from "../components/StudentCheckBox";
-import TitleBar from "../components/TitleBar";
-import { PageBox, ScrollBox } from "../styles/Box.style";
 import { useQuery } from "@tanstack/react-query";
-import { getCleaningSearch, getUserInfo } from "../apis/user";
 import styled from "@emotion/styled";
 
-const MessageText = styled.p`
-  width: 80%;
-  font-size: 14px;
-  color: #7a7a7a;
-  margin: 10px 0;
-`;
+import { getCleaningSearch, getUserInfo } from "../apis/user";
+
+import Navbar from "../components/Navbar";
+import { Skeleton } from "@repo/ui";
+import StudentCheckBox from "../components/StudentCheckBox";
+import TitleBar from "../components/TitleBar";
+
+import { PageBox, ScrollBox } from "../styles/Box.style";
 
 const formatDate = (date: Date) => {
   const year = date.getFullYear();
@@ -28,14 +25,19 @@ const CLEANING_ITEMS = [
   "바닥정리 및 신발정리",
 ];
 
-const parseNotPassedItems = (reason?: string | null) => {
-  if (!reason) return null;
-  const nums = reason
-    .split(/[^0-9]+/)
-    .map((value) => Number(value.trim()))
-    .filter((value) => Number.isInteger(value) && value >= 1 && value <= CLEANING_ITEMS.length);
-  if (nums.length === 0) return null;
-  return new Set(nums);
+const parseNotPassedItems = (reason?: string | null) =>
+  new Set((reason ?? "").split(/[^0-9]+/).map(Number));
+
+const toItems = (reason?: string | null, indReason?: string | null) => {
+  const notPassed = parseNotPassedItems(reason);
+
+  return [
+    ...CLEANING_ITEMS.map((label, index) => ({
+      label,
+      passed: notPassed.has(index + 1),
+    })),
+    { label: "개인구역 청소", passed: Boolean(indReason?.trim()) },
+  ];
 };
 
 function HomePage() {
@@ -49,6 +51,7 @@ function HomePage() {
   const cleaningQuery = useQuery({
     queryKey: ["cleaningSearch", today],
     queryFn: () => getCleaningSearch(today),
+    refetchInterval: 10_000,
   });
 
   const userInfo = userInfoQuery.data;
@@ -56,48 +59,41 @@ function HomePage() {
   const isLoading = userInfoQuery.isLoading || cleaningQuery.isLoading;
   const infoError = userInfoQuery.error;
 
-  const aNotPassed = parseNotPassedItems(cleaning?.anotpassReason);
-  const bNotPassed = parseNotPassedItems(cleaning?.bnotpassReason);
-
-  const aItems = [
-    ...CLEANING_ITEMS.map((label, index) => {
-      const itemNumber = index + 1;
-      const failed = cleaning
-        ? aNotPassed
-          ? aNotPassed.has(itemNumber)
-          : !cleaning.apassed
-        : false;
-      return { label, passed: failed };
-    }),
-    { label: "개인구역 청소", passed: cleaning ? !cleaning.aindPassed : false },
-  ];
-
-  const bItems = [
-    ...CLEANING_ITEMS.map((label, index) => {
-      const itemNumber = index + 1;
-      const failed = cleaning
-        ? bNotPassed
-          ? bNotPassed.has(itemNumber)
-          : !cleaning.bpassed
-        : false;
-      return { label, passed: failed };
-    }),
-    { label: "개인구역 청소", passed: cleaning ? !cleaning.bindPassed : false },
-  ];
+  const aItems = toItems(cleaning?.anotpassReason, cleaning?.aindNotpassReason);
+  const bItems = toItems(cleaning?.bnotpassReason, cleaning?.bindNotpassReason);
 
   return (
     <PageBox>
       <ScrollBox>
         <TitleBar
-          title={userInfo ? `${userInfo.roomNumber}호` : "내 호실"}
+          title={
+            userInfoQuery.isLoading ? (
+              <Skeleton $width="90px" $height="28px" />
+            ) : userInfo ? (
+              `${userInfo.roomNumber}호`
+            ) : (
+              "내 호실"
+            )
+          }
           description={"오늘의 청소 점검 현황을 확인하세요."}
         />
-        {isLoading && <MessageText>불러오는 중...</MessageText>}
+        {isLoading && (
+          <>
+            <StudentCheckBox title="A 학생" name="" items={aItems} isLoading />
+            <StudentCheckBox title="B 학생" name="" items={bItems} isLoading />
+          </>
+        )}
         {infoError && <MessageText>사용자 정보를 불러오지 못했습니다.</MessageText>}
-        {!isLoading && !infoError && (
+        {!isLoading && !infoError && cleaningQuery.isError && !cleaning && (
+          <MessageText>점검 결과를 불러오지 못했습니다.</MessageText>
+        )}
+        {!isLoading && !infoError && cleaning === null && (
+          <MessageText>아직 오늘 점검 전이에요.</MessageText>
+        )}
+        {!isLoading && !infoError && cleaning && (
           <StudentCheckBox title="A 학생" name={userInfo?.aname ?? ""} items={aItems} />
         )}
-        {!isLoading && !infoError && (
+        {!isLoading && !infoError && cleaning && (
           <StudentCheckBox title="B 학생" name={userInfo?.bname ?? ""} items={bItems} />
         )}
       </ScrollBox>
@@ -105,5 +101,12 @@ function HomePage() {
     </PageBox>
   );
 }
+
+const MessageText = styled.p`
+  width: 80%;
+  font-size: 14px;
+  color: #7a7a7a;
+  margin: 10px 0;
+`;
 
 export default HomePage;
