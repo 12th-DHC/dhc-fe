@@ -27,34 +27,46 @@ type RawUserInfoResponse = {
 export type CleaningSearchResponse = {
   date: string;
   apassed: boolean;
-  anotpassReason: string;
+  anotpassReason: string | null;
   aindPassed: boolean;
-  aindNotpassReason: string;
+  aindNotpassReason: string | null;
   bpassed: boolean;
-  bnotpassReason: string;
+  bnotpassReason: string | null;
   bindPassed: boolean;
-  bindNotpassReason: string;
+  bindNotpassReason: string | null;
 };
 
 type RawCleaningSearchResponse = {
   date: string;
-  aPassed?: boolean;
   apassed?: boolean;
-  aNotpassReason?: string | null;
   anotpassReason?: string | null;
-  aIndPassed?: boolean;
   aindPassed?: boolean;
-  aIndNotpassReason?: string | null;
   aindNotpassReason?: string | null;
-  bPassed?: boolean;
   bpassed?: boolean;
-  bNotpassReason?: string | null;
   bnotpassReason?: string | null;
-  bIndPassed?: boolean;
   bindPassed?: boolean;
-  bIndNotpassReason?: string | null;
   bindNotpassReason?: string | null;
+  aPassed?: boolean;
+  aNotpassReason?: string | null;
+  aIndPassed?: boolean;
+  aIndNotpassReason?: string | null;
+  bPassed?: boolean;
+  bNotpassReason?: string | null;
+  bIndPassed?: boolean;
+  bIndNotpassReason?: string | null;
 };
+
+const normalizeCleaningSearch = (raw: RawCleaningSearchResponse): CleaningSearchResponse => ({
+  date: raw.date,
+  apassed: raw.apassed ?? raw.aPassed ?? false,
+  anotpassReason: raw.anotpassReason ?? raw.aNotpassReason ?? null,
+  aindPassed: raw.aindPassed ?? raw.aIndPassed ?? false,
+  aindNotpassReason: raw.aindNotpassReason ?? raw.aIndNotpassReason ?? null,
+  bpassed: raw.bpassed ?? raw.bPassed ?? false,
+  bnotpassReason: raw.bnotpassReason ?? raw.bNotpassReason ?? null,
+  bindPassed: raw.bindPassed ?? raw.bIndPassed ?? false,
+  bindNotpassReason: raw.bindNotpassReason ?? raw.bIndNotpassReason ?? null,
+});
 
 export type WeeklyUserStatisticsResponse = {
   week: number;
@@ -93,18 +105,6 @@ const normalizeUserInfo = (raw: RawUserInfoResponse): UserInfoResponse => ({
   bname: raw.bname ?? raw.bName ?? "",
   aemail: raw.aemail ?? raw.aEmail ?? "",
   bemail: raw.bemail ?? raw.bEmail ?? "",
-});
-
-const normalizeCleaningSearch = (raw: RawCleaningSearchResponse): CleaningSearchResponse => ({
-  date: raw.date,
-  apassed: raw.apassed ?? raw.aPassed ?? false,
-  anotpassReason: raw.anotpassReason ?? raw.aNotpassReason ?? "",
-  aindPassed: raw.aindPassed ?? raw.aIndPassed ?? false,
-  aindNotpassReason: raw.aindNotpassReason ?? raw.aIndNotpassReason ?? "",
-  bpassed: raw.bpassed ?? raw.bPassed ?? false,
-  bnotpassReason: raw.bnotpassReason ?? raw.bNotpassReason ?? "",
-  bindPassed: raw.bindPassed ?? raw.bIndPassed ?? false,
-  bindNotpassReason: raw.bindNotpassReason ?? raw.bIndNotpassReason ?? "",
 });
 
 export const getUserInfo = async (): Promise<UserInfoResponse> => {
